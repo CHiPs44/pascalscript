@@ -13,7 +13,7 @@ Const
 
 Var
     C: Char;
-    s1, s2, s3, s4: String;
+    S1, S2, S3, S4: String;
     I: Integer;
 
 Procedure WriteOkOrFailed(Condition: Boolean);
@@ -62,20 +62,26 @@ Begin
     S1 := C;
     Write('S1 = C = "', S1, '"');
     WriteOkOrFailed('A' = S1);
-    Write(' ');
+    Write('            ');
     WriteOkOrFailed(C  = S1);
-    Write(' ');
+    Write('            ');
     WriteOkOrFailed(S1 = C);
-    Write(' ');
+    Write('            ');
     WriteOkOrFailed(S1 = 'A');
-    // Won't work unti PascalScript strings are no longer C strings
-    // S1 := Chr(0);
-    // Write('Length(S1) = ', Length(S1));
-    // WriteOkOrFailed(Length(S1) = 1);
+    // // // Won't work unti PascalScript strings are no longer C strings
+    // // // S1 := Chr(0);
+    // // // Write('Length(S1) = ', Length(S1));
+    // // // WriteOkOrFailed(Length(S1) = 1);
     S1 := Chr(66);
     Write('S1 = Chr(66) = ', S1);
     WriteOkOrFailed(S1 = 'B');
-    // *FUTURE*
-    // WriteLn('Pos(''lo'', s1) = ', Pos('lo', s1));
-    // WriteLn('Pos(''lo'', s2) = ', Pos('lo', s2));
+    { *** POS *** }
+    S1 := HelloWorld;
+    I := Pos('lo', S1);
+    Write('Pos(''lo'', ''', S1, ''') = ', I);
+    WriteOkOrFailed(I = 4);
+    S2 := 'The quick brown fox jumps over the lazy dog!';
+    I := Pos('ZZ', S2);
+    Write('Pos(''ZZ'', ''', S2, ''') = ', I);
+    WriteOkOrFailed(I = 0);
 End.

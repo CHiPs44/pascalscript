@@ -268,10 +268,6 @@ int main(int argc, char *argv[]) // NOSONAR
 
     int arg = get_options(argc, argv);
 
-    // Force when debugging as I didn't find how to pass command line options
-    // trace = true;
-    // debug = true;
-
     current_path = getcwd(NULL, 0);
     if (current_path == NULL)
     {
@@ -292,6 +288,8 @@ int main(int argc, char *argv[]) // NOSONAR
     else
     {
 #ifdef DEBUG_SOURCE
+        trace = true;
+        debug = true;
         program_file = DEBUG_SOURCE;
         snprintf(source_file_buffer, sizeof(source_file_buffer), "%s/%s", current_path, program_file);
         fprintf(stderr, "%s\n", source_file_buffer);

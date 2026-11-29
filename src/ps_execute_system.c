@@ -11,9 +11,9 @@
 #include "ps_ast.h"
 #include "ps_ast_debug.h"
 #include "ps_executable.h"
-#include "ps_execute_read.h"
 #include "ps_execute.h"
 #include "ps_execute_expression.h"
+#include "ps_execute_read.h"
 #include "ps_execute_statement.h"
 #include "ps_execute_system.h"
 #include "ps_execute_write.h"
@@ -120,22 +120,27 @@ static bool ps_execute_function_call_system_2arg(ps_interpreter *interpreter, co
     assert(function_call->kind == PS_AST_FUNCTION_CALL);
     assert(function_call->n_args == 2);
     assert(function_call->executable == &ps_system_function_power ||
-           function_call->executable == &ps_system_function_logn);
+           function_call->executable == &ps_system_function_logn ||
+           function_call->executable == &ps_system_function_pos);
 
     ps_ast_value a = {.group = PS_AST_EXPRESSION,
                       .kind = PS_AST_LITERAL_VALUE,
-                      .value = {.allocated = false, .type = &ps_system_real, .data = {0}}};
+                      .value = {.allocated = false, .type = &ps_system_none, .data = {0}}};
 
     ps_ast_value b = {.group = PS_AST_EXPRESSION,
                       .kind = PS_AST_LITERAL_VALUE,
-                      .value = {.allocated = false, .type = &ps_system_real, .data = {0}}};
+                      .value = {.allocated = false, .type = &ps_system_none, .data = {0}}};
     if (!ps_evaluate_expression(interpreter, function_call->args[0], &a))
         return false;
     if (!ps_evaluate_expression(interpreter, function_call->args[1], &b))
         return false;
-    ps_error error = function_call->executable == &ps_system_function_power
-                             ? ps_function_power(interpreter, &a.value, &b.value, &result->value)
-                             : ps_function_logn(interpreter, &a.value, &b.value, &result->value);
+    ps_error error = PS_ERROR_NONE;
+    if (function_call->executable == &ps_system_function_power)
+        error = ps_function_power(interpreter, &a.value, &b.value, &result->value);
+    else if (function_call->executable == &ps_system_function_logn)
+        error = ps_function_logn(interpreter, &a.value, &b.value, &result->value);
+    else if (function_call->executable == &ps_system_function_pos)
+        error = ps_function_pos(interpreter, &a.value, &b.value, &result->value);
     return PS_ERROR_NONE == error;
 }
 
@@ -187,7 +192,8 @@ bool ps_execute_function_call_system(ps_interpreter *interpreter, const ps_ast_c
         return ps_execute_function_call_system_get_tick_count(interpreter, function_call, result);
 
     // Power and logn have 2 arguments
-    if (function_call->executable == &ps_system_function_power || function_call->executable == &ps_system_function_logn)
+    if (function_call->executable == &ps_system_function_power ||
+        function_call->executable == &ps_system_function_logn || function_call->executable == &ps_system_function_pos)
         return ps_execute_function_call_system_2arg(interpreter, function_call, result);
 
     // All other system functions have 1 argument

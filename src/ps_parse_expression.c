@@ -11,6 +11,7 @@
 #include "ps_ast.h"
 #include "ps_ast_debug.h"
 #include "ps_compiler.h"
+#include "ps_executable.h"
 #include "ps_functions.h"
 #include "ps_parse.h"
 #include "ps_parse_call.h"
@@ -589,8 +590,8 @@ static bool ps_parse_function_call_low_high(ps_compiler *compiler, ps_ast_block 
     PARSE_END("OK")
 }
 
-static bool ps_parse_function_call_func2argv(ps_compiler *compiler, ps_ast_block *block, ps_ast_node **arg1,
-                                             ps_ast_node **arg2)
+static bool ps_parse_function_call_func2argv(ps_compiler *compiler, ps_symbol *function, ps_ast_block *block,
+                                             ps_ast_node **arg1, ps_ast_node **arg2)
 {
     PARSE_BEGIN("FUNCTION_CALL", "FUNC2ARGV");
     (void)start_line;
@@ -605,11 +606,23 @@ static bool ps_parse_function_call_func2argv(ps_compiler *compiler, ps_ast_block
         TRACE_ERROR("ARG1")
     ps_symbol *type1 = ps_ast_node_get_type(*arg1);
     ps_value value1 = {.allocated = false, .type = type1, .data = {0}};
-    if (type1 == NULL || (!ps_value_is_number(&value1) && !ps_value_is_real(&value1)))
+    if (function == &ps_system_function_logn || function == &ps_system_function_power)
     {
-        ps_compiler_set_message(compiler, "Power: expected number for argument #1, got %s",
-                                type1 == NULL ? "NULL!" : ps_value_get_type_name(&value1));
-        RETURN_ERROR(PS_ERROR_EXPECTED_NUMBER)
+        if (type1 == NULL || (!ps_value_is_number(&value1) && !ps_value_is_real(&value1)))
+        {
+            ps_compiler_set_message(compiler, "%s: expected number for argument #1, got %s", function->name,
+                                    type1 == NULL ? "NULL!" : ps_value_get_type_name(&value1));
+            RETURN_ERROR(PS_ERROR_EXPECTED_NUMBER)
+        }
+    }
+    else if (function == &ps_system_function_pos)
+    {
+        if (type1 == NULL || (!ps_value_is_char(&value1) && !ps_value_is_string(&value1)))
+        {
+            ps_compiler_set_message(compiler, "%s: expected number for argument #1, got %s", function->name,
+                                    type1 == NULL ? "NULL!" : ps_value_get_type_name(&value1));
+            RETURN_ERROR(PS_ERROR_EXPECTED_CHAR_OR_STRING)
+        }
     }
 
     // ','
@@ -621,11 +634,23 @@ static bool ps_parse_function_call_func2argv(ps_compiler *compiler, ps_ast_block
         TRACE_ERROR("ARG2")
     ps_symbol *type2 = ps_ast_node_get_type(*arg2);
     ps_value value2 = {.allocated = false, .type = type2, .data = {0}};
-    if (type2 == NULL || (!ps_value_is_number(&value2) && !ps_value_is_real(&value2)))
+    if (function == &ps_system_function_logn || function == &ps_system_function_power)
     {
-        ps_compiler_set_message(compiler, "Power: expected number for argument #2, got %s",
-                                type2 == NULL ? "NULL!" : ps_value_get_type_name(&value2));
-        RETURN_ERROR(PS_ERROR_EXPECTED_NUMBER)
+        if (type1 == NULL || (!ps_value_is_number(&value2) && !ps_value_is_real(&value2)))
+        {
+            ps_compiler_set_message(compiler, "%s: expected number for argument #1, got %s", function->name,
+                                    type1 == NULL ? "NULL!" : ps_value_get_type_name(&value2));
+            RETURN_ERROR(PS_ERROR_EXPECTED_NUMBER)
+        }
+    }
+    else if (function == &ps_system_function_pos)
+    {
+        if (type1 == NULL || (!ps_value_is_char(&value1) && !ps_value_is_string(&value2)))
+        {
+            ps_compiler_set_message(compiler, "%s: expected number for argument #1, got %s", function->name,
+                                    type1 == NULL ? "NULL!" : ps_value_get_type_name(&value2));
+            RETURN_ERROR(PS_ERROR_EXPECTED_CHAR_OR_STRING)
+        }
     }
 
     // ')'
@@ -678,10 +703,11 @@ static bool ps_parse_function_call_system(ps_compiler *compiler, ps_ast_block *b
         n_args = 1;
         args[0] = (ps_ast_node *)symbol_node;
     }
-    else if (function == &ps_system_function_power || function == &ps_system_function_logn)
+    else if (function == &ps_system_function_power || function == &ps_system_function_logn ||
+             function == &ps_system_function_pos)
     {
-        // LogN and Power functions have two "by value" numeric arguments
-        if (!ps_parse_function_call_func2argv(compiler, block, &arg1, &arg2))
+        // LogN, Power and Pos functions have two "by value" arguments
+        if (!ps_parse_function_call_func2argv(compiler, function, block, &arg1, &arg2))
             TRACE_ERROR("POWER")
         n_args = 2;
         args[0] = arg1;

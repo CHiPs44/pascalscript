@@ -53,6 +53,7 @@ extern "C"
     // String
     extern ps_symbol ps_system_function_length;
     extern ps_symbol ps_system_function_lowercase;
+    extern ps_symbol ps_system_function_pos;
     extern ps_symbol ps_system_function_uppercase;
 
     // System

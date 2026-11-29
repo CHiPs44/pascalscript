@@ -97,6 +97,7 @@ bool ps_functions_init(ps_ast_block *system)
     ADD_SYSTEM_SYMBOL(ps_system_function_succ)
     // String
     ADD_SYSTEM_SYMBOL(ps_system_function_length)
+    ADD_SYSTEM_SYMBOL(ps_system_function_pos)
     ADD_SYSTEM_SYMBOL(ps_system_function_lowercase)
     ADD_SYSTEM_SYMBOL(ps_system_function_uppercase)
     // System

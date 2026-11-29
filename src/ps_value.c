@@ -502,8 +502,12 @@ char *ps_value_to_string(const ps_value *value, bool debug, int16_t width, int16
         // STRING_VALUE
         if (debug)
         {
-            snprintf(buffer, sizeof(buffer), "***String(%d) / %p***", value->data.s != NULL ? value->data.s->max : 0,
-                     value->data.s != NULL ? value->data.s->str : NULL);
+            if (value->data.h > 1000)
+                snprintf(buffer, sizeof(buffer), "***String(%d) / %p***",
+                         value->data.s != NULL ? value->data.s->max : 0,
+                         value->data.s != NULL ? value->data.s->str : NULL);
+            else
+                snprintf(buffer, sizeof(buffer), "***String: handle=%d***", value->data.h);
         }
         else
         {
