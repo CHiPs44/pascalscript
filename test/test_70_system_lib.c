@@ -593,6 +593,7 @@ static void test_ps_function_pos(void)
     ps_value value_real_haystack = {.allocated = false, .type = &ps_system_real, .data = {.r = 42.0}};
     error = ps_function_pos(interpreter, &value_needle, &value_real_haystack, &result);
     CHECK(error == PS_ERROR_EXPECTED_STRING);
+    CHECK(strcmp(interpreter->message, "Pos: String expected, got REAL") == 0);
     if (error != PS_ERROR_EXPECTED_STRING)
         fprintf(stderr, "\tERROR: %s\n", ps_error_get_message(error));
 

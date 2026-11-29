@@ -877,7 +877,7 @@ ps_error ps_function_pos(ps_interpreter *interpreter, const ps_value *needle, co
     if (!ps_value_is_string(haystack))
     {
         return ps_function_return_error_with_message(interpreter, PS_ERROR_EXPECTED_STRING,
-                                                     "Pos: String expected, got %s and %s",
+                                                     "Pos: String expected, got %s",
                                                      ps_type_definition_get_name(haystack->type->value->data.t));
     }
     ps_string *string_needle = ps_value_is_char(needle) ? ps_string_create_char(needle->data.c) : needle->data.s;
