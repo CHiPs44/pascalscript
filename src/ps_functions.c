@@ -866,11 +866,18 @@ ps_error ps_function_uppercase(ps_interpreter *interpreter, const ps_value *valu
 ps_error ps_function_pos(ps_interpreter *interpreter, const ps_value *needle, const ps_value *haystack,
                          ps_value *result)
 {
-    if (!ps_value_is_char(needle) || !ps_value_is_string(needle) || !ps_value_is_string(haystack))
+    bool needle_is_char = ps_value_is_char(needle);
+    bool needle_is_string = ps_value_is_string(needle);
+    if (!needle_is_char && !needle_is_string)
+    {
+        return ps_function_return_error_with_message(interpreter, PS_ERROR_EXPECTED_CHAR_OR_STRING,
+                                                     "Pos: Char or String expected, got %s",
+                                                     ps_type_definition_get_name(needle->type->value->data.t));
+    }
+    if (!ps_value_is_string(haystack))
     {
         return ps_function_return_error_with_message(interpreter, PS_ERROR_EXPECTED_STRING,
                                                      "Pos: String expected, got %s and %s",
-                                                     ps_type_definition_get_name(needle->type->value->data.t),
                                                      ps_type_definition_get_name(haystack->type->value->data.t));
     }
     ps_string *string_needle = ps_value_is_char(needle) ? ps_string_create_char(needle->data.c) : needle->data.s;

@@ -22,11 +22,19 @@ static ps_ast_block *system_block;
 static ps_string_heap *string_heap;
 static ps_interpreter *interpreter;
 static int failures;
+static int successes;
+static bool show_successes = true;
 
 #define CHECK(expression)                                                                                              \
     do                                                                                                                 \
     {                                                                                                                  \
-        if (!(expression))                                                                                             \
+        if ((expression))                                                                                              \
+        {                                                                                                              \
+            if (show_successes)                                                                                        \
+                fprintf(stderr, "    OK! %s:%d: %s\n", __FILE__, __LINE__, #expression);                               \
+            successes++;                                                                                               \
+        }                                                                                                              \
+        else                                                                                                           \
         {                                                                                                              \
             fprintf(stderr, "FAILED! %s:%d: %s\n", __FILE__, __LINE__, #expression);                                   \
             failures++;                                                                                                \
@@ -555,27 +563,41 @@ static void test_ps_function_pos(void)
     CHECK(string_needle != NULL);
     if (string_needle == NULL)
         return;
-    //                                      1234567890123
-    ps_string *haystack = ps_string_create("Hello, World!");
-    CHECK(haystack != NULL);
-    if (haystack == NULL)
+    //                                             1234567890123
+    ps_string *string_haystack = ps_string_create("Hello, World!");
+    CHECK(string_haystack != NULL);
+    if (string_haystack == NULL)
     {
         ps_string_free(string_needle);
         return;
     }
-    ps_value value_string_needle = {
+    ps_value value_needle = {
             .allocated = false, .string_heap_owned = false, .type = &ps_system_string, .data.s = string_needle};
     ps_value value_haystack = {
-            .allocated = false, .string_heap_owned = false, .type = &ps_system_string, .data.s = haystack};
-    ps_value result = {0};
-    ps_error error = ps_function_pos(interpreter, &value_string_needle, &value_haystack, &result);
+            .allocated = false, .string_heap_owned = false, .type = &ps_system_string, .data.s = string_haystack};
+    ps_value result = {.allocated = false, .type = &ps_system_none, .data = {0}};
+
+    ps_error error = ps_function_pos(interpreter, &value_needle, &value_haystack, &result);
     CHECK(error == PS_ERROR_NONE);
     if (error != PS_ERROR_NONE)
-        fprintf(stderr, "ERROR: %s\n", ps_error_get_message(error));
+        fprintf(stderr, "\tERROR: %s\n", ps_error_get_message(error));
     CHECK(result.type == &ps_system_unsigned);
     CHECK(result.data.u == 8);
+
+    ps_value value_integer_needle = {.allocated = false, .type = &ps_system_integer, .data = {.i = 42}};
+    error = ps_function_pos(interpreter, &value_integer_needle, &value_haystack, &result);
+    CHECK(error == PS_ERROR_EXPECTED_CHAR_OR_STRING);
+    if (error != PS_ERROR_EXPECTED_CHAR_OR_STRING)
+        fprintf(stderr, "\tERROR: %s\n", ps_error_get_message(error));
+
+    ps_value value_real_haystack = {.allocated = false, .type = &ps_system_real, .data = {.r = 42.0}};
+    error = ps_function_pos(interpreter, &value_needle, &value_real_haystack, &result);
+    CHECK(error == PS_ERROR_EXPECTED_STRING);
+    if (error != PS_ERROR_EXPECTED_STRING)
+        fprintf(stderr, "\tERROR: %s\n", ps_error_get_message(error));
+
     ps_string_free(string_needle);
-    ps_string_free(haystack);
+    ps_string_free(string_haystack);
 }
 
 static void test_ps_function_get_tick_count(void)
@@ -736,7 +758,7 @@ static void test_ps_procedure_writestr(void)
 #define RUN_TEST(test)                                                                                                 \
     do                                                                                                                 \
     {                                                                                                                  \
-        printf("TEST SYSTEM LIB: %s\n", #test);                                                                        \
+        printf("TEST: %s\n", #test);                                                                                   \
         test();                                                                                                        \
     } while (0)
 
@@ -807,6 +829,7 @@ cleanup:
     interpreter = ps_interpreter_free(interpreter);
     string_heap = ps_string_heap_free(string_heap);
     system_block = ps_system_free(system_block);
-    printf("TEST SYSTEM LIB: %s\n", failures == 0 ? "END" : "FAILED!");
+    printf("TEST SYSTEM LIB: %s (%d%%)\n", failures == 0 ? "OK!" : "FAILED!",
+           successes > 0 ? successes * 100 / (successes + failures) : 0);
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
