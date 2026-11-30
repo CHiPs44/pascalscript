@@ -4,6 +4,8 @@
     SPDX-License-Identifier: LGPL-3.0-or-later
 *)
 Program TestExpression1;
+Uses
+    FreePascalCompatibility32;
 Var
     I: Integer;
     U: Unsigned;

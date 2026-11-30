@@ -105,7 +105,7 @@ Begin
 End.
 ```
 
-And `factorial.pas` (see [examples/60-Factorial.pas](examples/60-Factorial.pas)) is like:
+And `factorial.pas` (see [examples/310-Factorial.pas](examples/310-Factorial.pas)) is like:
 
 ```pascal
 Program Factorial;
@@ -157,22 +157,7 @@ Begin
 End.
 ```
 
-For now, a simple CLI is implemented under GNU/Linux:
-
-```text
-# source as standard input (NO)
-pascalscript < hello.pas
-# with UUOC (useless use of cat ;-)) (NO)
-cat hello.pas | pascalscript
-# source file as argument
-pascalscript hello.pas
-```
-
-All three will output:
-
-```text
-Hello, world!
-```
+For now, a simple CLI is implemented under GNU/Linux, see [doc/CLI.md](doc/CLI.md).
 
 In the future, it should be embeddable in other projects, like [Lua](https://lua.org/) is for example.
 
