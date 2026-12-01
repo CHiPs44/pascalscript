@@ -163,6 +163,12 @@ In the future, it should be embeddable in other projects, like [Lua](https://lua
 
 Examples **must** be compilable with Free Pascal `fpc`, in default FPC mode (`fpc -MFPC source.pas`), so we have sort of an authoritative reference implementation.
 
+When FPC is available during CMake configuration, CTest also compiles and runs each executable Pascal example with FPC and compares its stdout with PascalScript.
+
+The FPC output is saved as `<example>.fpc` in the build directory.
+
+Each run is limited to 10 seconds; Unix runs are also limited to 512 KiB of stdout to stop examples that loop or produce unbounded output.
+
 ## Links to seemingly useful documentations
 
 ### Pascal

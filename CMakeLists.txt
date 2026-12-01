@@ -116,6 +116,7 @@ add_c_tests("${CMAKE_SOURCE_DIR}/test" "c")
 
 # Add Pascal tests from executable example/*.pas files
 # ====================================================
+find_program(FPC_EXECUTABLE NAMES fpc)
 
 function(add_executable_pascal_examples DIR LABEL)
     file(GLOB PASCAL_FILES "${CMAKE_SOURCE_DIR}/${DIR}/*.pas")
@@ -141,6 +142,25 @@ function(add_executable_pascal_examples DIR LABEL)
                 "${LABEL}_${TEST_NAME}"
                 PROPERTIES FAIL_REGULAR_EXPRESSION "FAILED!"
             )
+            if(FPC_EXECUTABLE)
+                add_test(
+                    NAME "${LABEL}_fpc_${TEST_NAME}"
+                    COMMAND
+                        "${CMAKE_COMMAND}"
+                        "-DFPC_EXECUTABLE=${FPC_EXECUTABLE}"
+                        "-DPASCAL_SOURCE=${PASCAL_FILE}"
+                        "-DPASCALSCRIPT_EXECUTABLE=$<TARGET_FILE:pascalscript>"
+                        "-DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/fpc/${TEST_NAME}"
+                        "-DFPC_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/${TEST_NAME}.fpc"
+                        "-DPASCALSCRIPT_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/fpc/${TEST_NAME}/pascalscript.out"
+                        "-DFPC_PROGRAM=${CMAKE_CURRENT_BINARY_DIR}/fpc/${TEST_NAME}/${TEST_NAME}${CMAKE_EXECUTABLE_SUFFIX}"
+                        -P "${CMAKE_CURRENT_SOURCE_DIR}/test/compare_pascal_example.cmake"
+                )
+                set_tests_properties(
+                    "${LABEL}_fpc_${TEST_NAME}"
+                    PROPERTIES TIMEOUT 30
+                )
+            endif()
             message(
                 STATUS
                 "Added ${LABEL}_${TEST_NAME} for ${DIR}/${TEST_FILE}"
@@ -150,6 +170,9 @@ function(add_executable_pascal_examples DIR LABEL)
 endfunction()
 
 add_executable_pascal_examples("examples" "pascal")
+if(NOT FPC_EXECUTABLE)
+    message(STATUS "Free Pascal compiler not found; skipping Pascal output comparison tests")
+endif()
 
 # Simple test to check absolute path works for CLI
 add_test(
