@@ -15,7 +15,7 @@ Var
     R0, R1, R2, R3, R4: Real;
 
 Begin
-    WriteLn('FOO=', FOO, ', BAR=', BAR, ', BAZ=', BAZ);
+    WriteLn('FOO=', FOO, ', BAR=', BAR, ', BAZ=', BAZ:7:4);
     A := FOO;
     B := BAR;
     C := A + B;
@@ -26,6 +26,10 @@ Begin
     R2 := FOO + BAR + BAZ;
     R3 := FOO * BAR + BAZ;
     R4 := FOO + BAR * BAZ;
-    WriteLn('R0=', R0, ', R1=', R1, ', R2=', R2, ', R3=', R3, ', R4=', R4);
+    WriteLn('R0=', R0:8:3);
+    WriteLn('R1=', R1:8:3);
+    WriteLn('R2=', R2:8:3);
+    WriteLn('R3=', R3:8:3);
+    WriteLn('R4=', R4:8:3);
     // FOO := 12;
 End.
