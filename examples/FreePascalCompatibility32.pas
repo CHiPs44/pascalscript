@@ -22,6 +22,9 @@ Const
   PS_VERSION_PATCH = 3;
   PS_VERSION_BUILD = 4;
   PS_BITNESS = 32;
+  { Integer constant }
+  MaxInt     = $7FFFFFFF;
+  MinInt     = -MaxInt-1;
   { Maximum unsigned integer }
   MaxUint    = $FFFFFFFF;
   { Real constants }
