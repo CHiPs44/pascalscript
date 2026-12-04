@@ -67,6 +67,30 @@ static unsigned int ps_string_heap_get_hash_key(const char *z)
 }
 
 /**
+ * @brief Find the heap entry holding this string (searched by content)
+ * @return index of the entry, or SIZE_MAX if not found
+ * @note relies on linear probing without tombstones: an empty slot ends the chain
+ */
+static size_t ps_string_heap_find(const ps_string_heap *heap, const ps_string *s)
+{
+    if (heap == NULL || s == NULL)
+        return SIZE_MAX;
+    unsigned int hash = ps_string_heap_get_hash_key((const char *)s->str);
+    size_t index = hash % heap->size;
+    size_t start = index;
+    // Loop until we find the string or looped back to the start
+    do
+    {
+        if (heap->data[index].string == NULL)
+            return SIZE_MAX; // empty slot: insertion stops at the first NULL
+        if (heap->data[index].string == s || strcmp((char *)(heap->data[index].string->str), (char *)s->str) == 0)
+            return index;
+        index = (index + 1) % heap->size;
+    } while (index != start);
+    return SIZE_MAX;
+}
+
+/**
  * @brief Add string to heap or increment ref_count
  * @return Index of string in heap or SIZE_MAX on error
  */
@@ -167,31 +191,76 @@ ps_string *ps_string_heap_create(ps_string_heap *heap, const char *z)
     return result;
 }
 
-bool ps_string_heap_free_string(ps_string_heap *heap, ps_string *s)
+ps_string *ps_string_heap_retain(ps_string_heap *heap, const ps_string *s)
 {
     if (heap == NULL || s == NULL)
     {
-        return false;
+        errno = EINVAL;
+        return NULL;
     }
-    unsigned int hash = ps_string_heap_get_hash_key((const char *)s->str);
-    size_t index = hash % heap->size;
-    size_t start = index;
-    // Loop until we find the string or looped back to the start
-    do
+    size_t index = ps_string_heap_find(heap, s);
+    if (index == SIZE_MAX)
     {
-        if (heap->data[index].string == s)
+        // Not interned yet: add a copy of the content, the caller keeps owning s
+        ps_string *copy = ps_string_create((const char *)s->str);
+        if (copy == NULL)
+            return NULL;
+        index = ps_string_heap_add_internal(heap, copy); // takes ownership of copy
+        if (index == SIZE_MAX)
         {
-            if (ps_string_heap_debug)
-                fprintf(stderr, "HEAP FREE STRING: %s %u/%u\n", (char *)s->str, s->len, s->max);
-            ps_string_free(s);
-            heap->data[index].string = NULL;
-            heap->data[index].ref_count = 0;
-            heap->used -= 1;
-            return true;
+            ps_string_free(copy);
+            return NULL;
         }
-        index = (index + 1) % heap->size;
-    } while (index != start);
-    return false; // String not found in the heap
+    }
+    else
+        heap->data[index].ref_count += 1;
+    if (ps_string_heap_debug)
+        fprintf(stderr, "HEAP RETAIN: '%s' ref_count=%u\n", (char *)heap->data[index].string->str,
+                (unsigned int)heap->data[index].ref_count);
+    return heap->data[index].string;
+}
+
+ps_string *ps_string_heap_release(ps_string_heap *heap, const ps_string *s)
+{
+    if (heap == NULL || s == NULL)
+        return NULL; // idempotent, matches ps_string_free(NULL) behavior
+    size_t index = ps_string_heap_find(heap, s);
+    if (index == SIZE_MAX)
+        return NULL; // not owned by this heap: nothing to do
+    if (heap->data[index].ref_count > 1)
+    {
+        heap->data[index].ref_count -= 1;
+        if (ps_string_heap_debug)
+            fprintf(stderr, "HEAP RELEASE: '%s' ref_count=%u\n", (char *)s->str,
+                    (unsigned int)heap->data[index].ref_count);
+        return heap->data[index].string;
+    }
+    // last reference: free the string and its entry
+    if (ps_string_heap_debug)
+        fprintf(stderr, "HEAP RELEASE FREE: '%s'\n", (char *)s->str);
+    heap->data[index].string = ps_string_free(heap->data[index].string);
+    heap->data[index].ref_count = 0;
+    heap->used -= 1;
+    return NULL;
+}
+
+bool ps_string_heap_free_string(ps_string_heap *heap, ps_string *s)
+{
+    size_t index = ps_string_heap_find(heap, s);
+    if (index == SIZE_MAX)
+        return false; // String not found in the heap
+    if (heap->data[index].ref_count > 1)
+    {
+        // Other references exist: just decrement
+        heap->data[index].ref_count -= 1;
+        return true;
+    }
+    if (ps_string_heap_debug)
+        fprintf(stderr, "HEAP FREE STRING: %s %u/%u\n", (char *)s->str, s->len, s->max);
+    heap->data[index].string = ps_string_free(heap->data[index].string);
+    heap->data[index].ref_count = 0;
+    heap->used -= 1;
+    return true;
 }
 
 ps_string_heap *ps_string_heap_alloc(size_t size, size_t more);

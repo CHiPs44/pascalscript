@@ -15,6 +15,7 @@
 #include "ps_executable.h"
 #include "ps_memory.h"
 #include "ps_string.h"
+#include "ps_string_heap.h"
 #include "ps_symbol.h"
 #include "ps_system.h"
 #include "ps_type_definition.h"
@@ -269,7 +270,36 @@ ps_error ps_value_copy_unsigned_to_integer(const ps_value *from, ps_value *to, b
     return PS_ERROR_NONE;
 }
 
-ps_error ps_value_copy(const ps_value *from, ps_value *to, bool range_check)
+/** @brief Release the string currently owned by a value, according to its ownership flag */
+static void ps_value_release_string(ps_string_heap *heap, ps_value *value)
+{
+    if (value->string_heap_owned)
+        ps_string_heap_release(heap, value->data.s);
+    else
+        ps_string_free(value->data.s);
+    value->data.s = NULL;
+}
+
+/** @brief Copy a string value into "to", routing it through the string heap (retain semantics) */
+static ps_error ps_value_copy_string(ps_string_heap *heap, const ps_value *from, ps_value *to)
+{
+    assert(from->data.s != NULL);
+    if (heap == NULL)
+    {
+        // Legacy mode without heap: share the pointer like before the heap existed,
+        // the caller manages ownership (compiler, parser and array paths)
+        to->data = from->data;
+        return PS_ERROR_NONE;
+    }
+    ps_value_release_string(heap, to);
+    to->data.s = ps_string_heap_retain(heap, from->data.s);
+    if (to->data.s == NULL)
+        return PS_ERROR_OUT_OF_MEMORY;
+    to->string_heap_owned = true;
+    return PS_ERROR_NONE;
+}
+
+ps_error ps_value_copy(const ps_value *from, ps_value *to, bool range_check, ps_string_heap *heap)
 {
     ps_value_type from_base = ps_value_get_base(from);
     ps_value_type to_base = ps_value_get_base(to);
@@ -279,9 +309,9 @@ ps_error ps_value_copy(const ps_value *from, ps_value *to, bool range_check)
     // Same value type, just copy value
     if (from->type == to->type)
     {
-        // TODO copy string or array
-        // if (from_base == PS_TYPE_STRING && to_base == PS_TYPE_STRING)
-        //     return PS_ERROR_NOT_IMPLEMENTED;
+        // String: retain (or add) the heap entry, never share the raw pointer
+        if (from_base == PS_TYPE_STRING && to_base == PS_TYPE_STRING)
+            return ps_value_copy_string(heap, from, to);
         if (from_base == PS_TYPE_ARRAY && to_base == PS_TYPE_ARRAY)
             return PS_ERROR_NOT_IMPLEMENTED;
         to->data = from->data;
@@ -319,12 +349,27 @@ ps_error ps_value_copy(const ps_value *from, ps_value *to, bool range_check)
     }
     if (from_base == PS_TYPE_CHAR && to_base == PS_TYPE_STRING)
     {
-        if (!to->string_heap_owned)
-            to->data.s = ps_string_free(to->data.s);
-        to->data.s = ps_string_create_char(from->data.c);
-        if (to->data.s == NULL)
-            return PS_ERROR_OUT_OF_MEMORY;
-        to->string_heap_owned = false;
+        if (heap != NULL)
+        {
+            ps_value_release_string(heap, to);
+            ps_string *string = ps_string_create_char(from->data.c);
+            if (string == NULL)
+                return PS_ERROR_OUT_OF_MEMORY;
+            to->data.s = ps_string_heap_retain(heap, string);
+            ps_string_free(string); // retain never takes ownership of its argument
+            if (to->data.s == NULL)
+                return PS_ERROR_OUT_OF_MEMORY;
+            to->string_heap_owned = true;
+        }
+        else
+        {
+            if (!to->string_heap_owned)
+                to->data.s = ps_string_free(to->data.s);
+            to->data.s = ps_string_create_char(from->data.c);
+            if (to->data.s == NULL)
+                return PS_ERROR_OUT_OF_MEMORY;
+            to->string_heap_owned = false;
+        }
         return PS_ERROR_NONE;
     }
     return PS_ERROR_TYPE_MISMATCH;

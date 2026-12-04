@@ -12,12 +12,20 @@
 #include "ps_config.h"
 #include "ps_frame_stack.h"
 #include "ps_memory.h"
+#include "ps_string_heap.h"
 #include "ps_system.h"
 #include "ps_tools.h"
 #include "ps_value.h"
 
+static bool check(bool condition, const char *name)
+{
+    printf("TEST VALUE: %s %s\n", name, condition ? "OK" : "FAILED!");
+    return condition;
+}
+
 int main(void)
 {
+    bool ok = true;
     ps_ast_block *system = ps_system_alloc();
 
     printf("TEST VALUE: BEGIN\n");
@@ -53,8 +61,62 @@ int main(void)
     ps_value_debug(stdout, "R=", real_value);
     ps_value_free(real_value);
 
+    printf("TEST VALUE: STRING COPY WITH HEAP\n");
+    ps_string_heap *heap = ps_string_heap_alloc(4, 2);
+    ps_value *string_from = ps_value_set_string(NULL, ps_string_create("hello"));
+    ps_value *copy1 = ps_value_alloc(&ps_system_string, (ps_value_data){.s = NULL});
+    ps_value *copy2 = ps_value_alloc(&ps_system_string, (ps_value_data){.s = NULL});
+    ps_value *copy3 = ps_value_alloc(&ps_system_string, (ps_value_data){.s = NULL});
+    ps_value *other = ps_value_set_string(NULL, ps_string_create("other"));
+    ps_value *char_value_x = ps_value_set_char(NULL, 'x');
+    ok &= check(heap != NULL && string_from != NULL && copy1 != NULL && copy2 != NULL && copy3 != NULL &&
+                        other != NULL && char_value_x != NULL,
+                "STRING COPY SETUP");
+    if (heap != NULL && string_from != NULL && copy1 != NULL && copy2 != NULL && copy3 != NULL && other != NULL &&
+        char_value_x != NULL)
+    {
+        // First copy: interns a copy of the source content, value owns a heap reference
+        ok &= check(ps_value_copy(string_from, copy1, false, heap) == PS_ERROR_NONE, "STRING COPY 1");
+        ok &= check(copy1->data.s != NULL && copy1->data.s != string_from->data.s && copy1->string_heap_owned,
+                    "STRING COPY 1 FLAGS");
+        ok &= check(strcmp((char *)copy1->data.s->str, "hello") == 0, "STRING COPY 1 CONTENT");
+        // Second copy: shares the same heap entry (ref_count 2)
+        ok &= check(ps_value_copy(string_from, copy2, false, heap) == PS_ERROR_NONE, "STRING COPY 2");
+        ok &= check(copy2->data.s == copy1->data.s, "STRING COPY 2 SHARES ENTRY");
+        size_t refs = 0;
+        for (size_t i = 0; i < heap->size; i++)
+            if (heap->data[i].string == copy1->data.s)
+                refs = heap->data[i].ref_count;
+        ok &= check(refs == 2, "STRING COPY 2 REF COUNT");
+        // Overwriting copy1 releases one reference, copy2 keeps the string alive
+        ok &= check(ps_value_copy(other, copy1, false, heap) == PS_ERROR_NONE, "STRING COPY OVERWRITE");
+        ok &= check(strcmp((char *)copy1->data.s->str, "other") == 0, "STRING COPY OVERWRITE CONTENT");
+        ok &= check(copy2->data.s != NULL && strcmp((char *)copy2->data.s->str, "hello") == 0,
+                    "STRING COPY OVERWRITE KEEPS OTHER");
+        // NULL heap: legacy mode, the pointer is shared and ownership stays with the source
+        ok &= check(ps_value_copy(string_from, copy3, false, NULL) == PS_ERROR_NONE, "STRING COPY NO HEAP");
+        ok &= check(copy3->data.s == string_from->data.s, "STRING COPY NO HEAP SHARES");
+        ok &= check(strcmp((char *)copy3->data.s->str, "hello") == 0, "STRING COPY NO HEAP CONTENT");
+        // Char => String through the heap
+        ok &= check(ps_value_copy(char_value_x, copy1, false, heap) == PS_ERROR_NONE, "CHAR TO STRING");
+        ok &= check(copy1->string_heap_owned && strcmp((char *)copy1->data.s->str, "x") == 0, "CHAR TO STRING CONTENT");
+        // Reusing the destination with a different type must release its string first
+        ok &= check(ps_value_copy(char_value_x, copy1, false, NULL) == PS_ERROR_NONE, "CHAR TO STRING NO HEAP");
+        ok &= check(!copy1->string_heap_owned && strcmp((char *)copy1->data.s->str, "x") == 0,
+                    "CHAR TO STRING NO HEAP CONTENT");
+    }
+    ps_value_free(char_value_x);
+    ps_value_free(other);
+    copy3->data.s = NULL; // legacy share: the source value owns the string
+    ps_value_free(copy3);
+    ps_value_free(copy2);
+    ps_value_free(copy1);
+    ps_value_free(string_from);
+    ps_string_heap_free(heap);
+
     printf("TEST VALUE: END\n");
 
     ps_system_free(system);
-    return EXIT_SUCCESS;
+    printf("TEST VALUE %s\n", ok ? "OK" : "FAILED!");
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

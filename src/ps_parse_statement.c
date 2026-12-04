@@ -471,7 +471,7 @@ static bool ps_parse_for_check_bound_type(ps_compiler *compiler, const ps_ast_no
                                              "Cannot determine type of FOR loop bound");
     ps_value from = {.type = bound_type, .data = {0}};
     ps_value to = {.type = variable_type, .data = {0}};
-    ps_error error = ps_value_copy(&from, &to, false);
+    ps_error error = ps_value_copy(&from, &to, false, NULL);
     if (error == PS_ERROR_TYPE_MISMATCH)
         return ps_compiler_set_error_message(
                 compiler, error, "Cannot convert value from type '%s' (based on '%s') to type '%s' (based on '%s')",

@@ -117,7 +117,7 @@ ps_error ps_array_get_value_offset(const ps_symbol *array_var, int dimensions,
         // Copy given index to a local variable of the same type as subrange definition
         ps_value index = {.allocated = false, .type = subrange, .data = {0}};
         const ps_value *index_ptr = &indexes[i];
-        ps_error error = ps_value_copy(index_ptr, &index, true);
+        ps_error error = ps_value_copy(index_ptr, &index, true, NULL);
         if (error != PS_ERROR_NONE)
             return error;
         ps_unsigned index_offset = ps_subrange_get_offset(subrange_def, &index);
@@ -140,7 +140,7 @@ ps_error ps_array_get_value(const ps_symbol *array_var, const ps_array_data *arr
         return error;
     ps_value_data value_data = array_data->values[offset];
     ps_value array_value = {.allocated = false, .type = ps_array_get_item_type(array_var), .data = value_data};
-    error = ps_value_copy(&array_value, value, range_check);
+    error = ps_value_copy(&array_value, value, range_check, NULL);
     if (ps_array_debug)
         ps_value_debug(stderr, "ps_array_get_value, array: ", &array_value);
     return error;
@@ -163,7 +163,7 @@ ps_error ps_array_set_value(const ps_symbol *array_var, ps_value_data *array_dat
 
     // Copy the value to the array at the calculated offset
     ps_value array_value = {.allocated = false, .type = ps_array_get_item_type(array_var), .data = {0}};
-    error = ps_value_copy(value, &array_value, range_check);
+    error = ps_value_copy(value, &array_value, range_check, NULL);
     if (error != PS_ERROR_NONE)
         return error;
     array_data->a->values[offset] = array_value.data;

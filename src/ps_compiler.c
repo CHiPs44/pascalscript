@@ -166,7 +166,7 @@ bool ps_compiler_copy_value(ps_compiler *compiler, const ps_value *from, ps_valu
         fprintf(stderr, ">");
         ps_value_debug(stderr, "TO\t", to);
     }
-    ps_error error = ps_value_copy(from, to, true);
+    ps_error error = ps_value_copy(from, to, true, NULL);
     if (error == PS_ERROR_NONE)
     {
         if (compiler->debug >= PS_DEBUG_VERBOSE)

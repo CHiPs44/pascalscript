@@ -14,6 +14,12 @@
 #include "ps_value_data.h"
 #include "ps_value_type.h"
 
+/* forward declaration to avoid including ps_string_heap.h here */
+typedef struct s_ps_string_heap ps_string_heap;
+
+/* forward declaration to avoid including ps_string_heap.h here */
+typedef struct s_ps_string_heap ps_string_heap;
+
 /* forward declaration to avoid including ps_symbol.h here */
 typedef struct s_ps_symbol ps_symbol;
 
@@ -75,9 +81,10 @@ extern "C"
     /** @brief Get base type */
     /** @returns PS_TYPE_UNKNOWN if value is invalid */
     ps_value_type ps_value_get_base(const ps_value *value);
-    /** @brief Copy value from "from" to "to" */
-    /** @returns PS_ERROR_NONE if successful */
-    ps_error ps_value_copy(const ps_value *from, ps_value *to, bool range_check);
+    /** @brief Copy value from "from" to "to", routing strings through the string heap
+     *  @note heap can be NULL: strings are then shared and the caller manages ownership (legacy mode)
+     *  @returns PS_ERROR_NONE if successful */
+    ps_error ps_value_copy(const ps_value *from, ps_value *to, bool range_check, ps_string_heap *heap);
 
     /** @brief Set boolean value */
     ps_value *ps_value_set_boolean(ps_value *value, ps_boolean b);
