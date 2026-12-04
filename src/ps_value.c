@@ -29,7 +29,6 @@ ps_value *ps_value_alloc(ps_symbol *type, ps_value_data data)
     value->type = type;
     value->data = data;
     value->allocated = true;
-    value->string_heap_owned = false;
     return value;
 }
 
@@ -43,11 +42,8 @@ ps_value *ps_value_free(ps_value *value)
     case PS_TYPE_UNKNOWN:
         return NULL;
     case PS_TYPE_STRING:
-        if (!value->string_heap_owned)
-        {
-            ps_string *string = value->data.s;
-            ps_string_free(string);
-        }
+        // TODO release from string heap
+        ps_string_free(value->data.s);
         break;
     case PS_TYPE_ARRAY:
         ps_array_free_data(value->data.a);
@@ -273,11 +269,7 @@ ps_error ps_value_copy_unsigned_to_integer(const ps_value *from, ps_value *to, b
 /** @brief Release the string currently owned by a value, according to its ownership flag */
 static void ps_value_release_string(ps_string_heap *heap, ps_value *value)
 {
-    if (value->string_heap_owned)
-        ps_string_heap_release(heap, value->data.s);
-    else
-        ps_string_free(value->data.s);
-    value->data.s = NULL;
+    value->data.s = ps_string_heap_release(heap, value->data.s);
 }
 
 /** @brief Copy a string value into "to", routing it through the string heap (retain semantics) */
@@ -295,7 +287,6 @@ static ps_error ps_value_copy_string(ps_string_heap *heap, const ps_value *from,
     to->data.s = ps_string_heap_retain(heap, from->data.s);
     if (to->data.s == NULL)
         return PS_ERROR_OUT_OF_MEMORY;
-    to->string_heap_owned = true;
     return PS_ERROR_NONE;
 }
 
@@ -359,16 +350,12 @@ ps_error ps_value_copy(const ps_value *from, ps_value *to, bool range_check, ps_
             ps_string_free(string); // retain never takes ownership of its argument
             if (to->data.s == NULL)
                 return PS_ERROR_OUT_OF_MEMORY;
-            to->string_heap_owned = true;
         }
         else
         {
-            if (!to->string_heap_owned)
-                to->data.s = ps_string_free(to->data.s);
             to->data.s = ps_string_create_char(from->data.c);
             if (to->data.s == NULL)
                 return PS_ERROR_OUT_OF_MEMORY;
-            to->string_heap_owned = false;
         }
         return PS_ERROR_NONE;
     }

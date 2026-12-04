@@ -34,11 +34,10 @@ extern "C"
     /** @brief Value: type + data + allocated flag + padding */
     typedef struct s_ps_value
     {
-        ps_symbol *type;            /** @brief Symbol with type definition                     */
-        ps_value_data data;         /** @brief Current value or handle for variables           */
-        bool allocated : 1;         /** @brief True if value was allocated (and must be freed) */
-        bool string_heap_owned : 1; /** @brief True if string data is owned by the string heap */
-        uint16_t padding : 14;      /** @brief Padding                                         */
+        ps_symbol *type;       /** @brief Symbol with type definition                     */
+        ps_value_data data;    /** @brief Current value or handle for variables           */
+        bool allocated : 1;    /** @brief True if value was allocated (and must be freed) */
+        uint16_t padding : 14; /** @brief Padding                                         */
     } ps_value;
 
 #define PS_VALUE_SIZE sizeof(ps_value)

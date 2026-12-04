@@ -571,10 +571,8 @@ static void test_ps_function_pos(void)
         ps_string_free(string_needle);
         return;
     }
-    ps_value value_needle = {
-            .allocated = false, .string_heap_owned = false, .type = &ps_system_string, .data.s = string_needle};
-    ps_value value_haystack = {
-            .allocated = false, .string_heap_owned = false, .type = &ps_system_string, .data.s = string_haystack};
+    ps_value value_needle = {.allocated = false, .type = &ps_system_string, .data.s = string_needle};
+    ps_value value_haystack = {.allocated = false, .type = &ps_system_string, .data.s = string_haystack};
     ps_value result = {.allocated = false, .type = &ps_system_none, .data = {0}};
 
     ps_error error = ps_function_pos(interpreter, &value_needle, &value_haystack, &result);

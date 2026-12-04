@@ -77,8 +77,7 @@ int main(void)
     {
         // First copy: interns a copy of the source content, value owns a heap reference
         ok &= check(ps_value_copy(string_from, copy1, false, heap) == PS_ERROR_NONE, "STRING COPY 1");
-        ok &= check(copy1->data.s != NULL && copy1->data.s != string_from->data.s && copy1->string_heap_owned,
-                    "STRING COPY 1 FLAGS");
+        ok &= check(copy1->data.s != NULL && copy1->data.s != string_from->data.s, "STRING COPY 1 FLAGS");
         ok &= check(strcmp((char *)copy1->data.s->str, "hello") == 0, "STRING COPY 1 CONTENT");
         // Second copy: shares the same heap entry (ref_count 2)
         ok &= check(ps_value_copy(string_from, copy2, false, heap) == PS_ERROR_NONE, "STRING COPY 2");
@@ -99,11 +98,10 @@ int main(void)
         ok &= check(strcmp((char *)copy3->data.s->str, "hello") == 0, "STRING COPY NO HEAP CONTENT");
         // Char => String through the heap
         ok &= check(ps_value_copy(char_value_x, copy1, false, heap) == PS_ERROR_NONE, "CHAR TO STRING");
-        ok &= check(copy1->string_heap_owned && strcmp((char *)copy1->data.s->str, "x") == 0, "CHAR TO STRING CONTENT");
+        ok &= check(strcmp((char *)copy1->data.s->str, "x") == 0, "CHAR TO STRING CONTENT");
         // Reusing the destination with a different type must release its string first
         ok &= check(ps_value_copy(char_value_x, copy1, false, NULL) == PS_ERROR_NONE, "CHAR TO STRING NO HEAP");
-        ok &= check(!copy1->string_heap_owned && strcmp((char *)copy1->data.s->str, "x") == 0,
-                    "CHAR TO STRING NO HEAP CONTENT");
+        ok &= check(strcmp((char *)copy1->data.s->str, "x") == 0, "CHAR TO STRING NO HEAP CONTENT");
     }
     ps_value_free(char_value_x);
     ps_value_free(other);

@@ -162,7 +162,6 @@ static bool ps_execute_call(ps_interpreter *interpreter, ps_ast_block *block, co
                 ok = false;
                 goto cleanup;
             }
-            result->value.string_heap_owned = true;
         }
     }
 
