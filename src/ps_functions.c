@@ -67,6 +67,7 @@ PS_SYSTEM_FUNCTION(uppercase     , "UPPERCASE"   , PS_EXECUTABLE_FUNC_1ARG_V, .f
 
 bool ps_functions_init(ps_ast_block *system)
 {
+    ps_error system_error = PS_ERROR_NONE;
     // Math
     ADD_SYSTEM_SYMBOL(ps_system_function_abs)
     ADD_SYSTEM_SYMBOL(ps_system_function_arctan)

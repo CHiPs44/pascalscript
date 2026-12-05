@@ -45,7 +45,7 @@ PS_SYSTEM_PROCEDURE(writestr , "WRITESTR" , PS_EXECUTABLE_PROC_STRING_WRITE, .pr
 
 bool ps_procedures_init(ps_ast_block *system)
 {
-    (void)system;
+    ps_error system_error = PS_ERROR_NONE;
     ADD_SYSTEM_SYMBOL(ps_system_procedure_dec)
     ADD_SYSTEM_SYMBOL(ps_system_procedure_inc)
     ADD_SYSTEM_SYMBOL(ps_system_procedure_randomize)

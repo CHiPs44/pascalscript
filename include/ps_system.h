@@ -9,6 +9,7 @@
 
 #include "ps_interpreter.h"
 #include "ps_symbol.h"
+#include "ps_symbol_table.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -42,7 +43,7 @@ extern "C"
                                              .allocated = false};
 
 #define ADD_SYSTEM_SYMBOL(__SYMBOL__)                                                                                  \
-    if (!ps_system_add_symbol(system, &__SYMBOL__))                                                                    \
+    if (system_error || (system_error = ps_symbol_table_add(system->symbols, &__SYMBOL__)) != PS_ERROR_NONE)           \
         goto error;
 
     /** @brief Type definition type defintion (!) */

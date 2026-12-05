@@ -24,8 +24,6 @@
 #include "ps_value.h"
 #include "ps_version.h"
 
-ps_error system_error = PS_ERROR_NONE;
-
 /**********************************************************************************************************************/
 /* SYSTEM TYPE DEFINITIONS AND CONSTANTS                                                                              */
 /**********************************************************************************************************************/
@@ -131,6 +129,8 @@ ps_symbol ps_system_constant_string_ps_version = {0};
 
 ps_ast_block *ps_system_alloc(void)
 {
+    ps_error system_error = PS_ERROR_NONE;
+
     // Pre-allocate symbol table as it does not use default parameters
     ps_symbol_table *symbols = ps_symbol_table_alloc(64, 4);
     if (symbols == NULL)
@@ -189,9 +189,11 @@ ps_ast_block *ps_system_alloc(void)
     /* BITNESS & VERSION                                                      */
     /**************************************************************************/
 
+    // Numeric constants are easy
     ADD_SYSTEM_SYMBOL(ps_system_constant_unsigned_ps_bitness)
 
     // String constants are a bit more convoluted...
+    // (and this is the only string which is not in the string heap)
     ps_version_string = ps_string_create(PS_VERSION);
     ps_value_string_ps_version.type = &ps_system_string;
     ps_value_string_ps_version.data.s = ps_version_string;
@@ -225,14 +227,6 @@ ps_ast_block *ps_system_free(ps_ast_block *system)
     if (system != NULL)
         ps_ast_free_block(system);
     if (ps_version_string != NULL)
-        ps_string_free(ps_version_string);
+        ps_version_string = ps_string_free(ps_version_string);
     return NULL;
-}
-
-bool ps_system_add_symbol(ps_ast_block *system, ps_symbol *symbol)
-{
-    if (system_error != PS_ERROR_NONE)
-        return false;
-    system_error = ps_symbol_table_add(system->symbols, symbol);
-    return system_error == PS_ERROR_NONE;
 }
