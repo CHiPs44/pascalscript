@@ -534,7 +534,7 @@ char *ps_value_to_string(const ps_value *value, bool debug, int16_t width, int16
         // STRING_VALUE
         if (debug)
         {
-            if (value->data.h > 1000)
+            if (value->data.s > (ps_string *)1000)
                 snprintf(buffer, sizeof(buffer), "***String(%d) / %p***",
                          value->data.s != NULL ? value->data.s->max : 0,
                          value->data.s != NULL ? value->data.s->str : NULL);
@@ -545,7 +545,7 @@ char *ps_value_to_string(const ps_value *value, bool debug, int16_t width, int16
         {
             const char *string_value1 = value->data.s != NULL ? (const char *)value->data.s->str : NULL;
             const char *string_value2 = string_value1 != NULL ? string_value1 : "?NULL?";
-            snprintf(buffer, sizeof(buffer), "%s", (value->data.h < 1000) ? "?VAR?" : string_value2);
+            snprintf(buffer, sizeof(buffer), "%s", (value->data.s < (ps_string *)1000) ? "?VAR?" : string_value2);
         }
         break;
     case PS_TYPE_EXECUTABLE:
