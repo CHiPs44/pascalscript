@@ -16,11 +16,11 @@ Interface
 
 Const
   { PascalScript version }
-  PS_VERSION = '1.2.3.4';
-  PS_VERSION_MAJOR = 1;
-  PS_VERSION_MINOR = 2;
-  PS_VERSION_PATCH = 3;
-  PS_VERSION_BUILD = 4;
+  PS_VERSION = '0.1.2.3';
+  PS_VERSION_MAJOR = 0;
+  PS_VERSION_MINOR = 1;
+  PS_VERSION_PATCH = 2;
+  PS_VERSION_BUILD = 3;
   PS_BITNESS = 32;
   { Integer constant }
   MaxInt     = $7FFFFFFF;
@@ -43,9 +43,15 @@ Function Tan(X: Real): Real;
 Function GetTickCount: Unsigned;
 Procedure Randomize(Seed: Unsigned);
 
+Function LowerCase(C: Char): Char;
+Function UpperCase(C: Char): Char;
+
+Function LowerCase(S: String): String;
+Function UpperCase(S: String): String;
+
 Implementation
 
-Uses SysUtils;
+Uses SysUtils, StrUtils;
 
 Function Even(N: Integer): Boolean;
 Begin
@@ -70,6 +76,29 @@ End;
 Procedure Randomize(Seed: Unsigned);
 Begin
   RandSeed := Seed;
+End;
+
+Function LowerCase(C: Char): Char;
+Begin
+  If (Ord(C) >= Ord('A')) And (Ord(C) <= Ord('Z')) Then
+    LowerCase := Chr(Ord(C) - Ord('A') + Ord('a'))
+  Else
+    LowerCase := C;
+End;
+
+Function UpperCase(C: Char): Char;
+Begin
+    UpperCase := UpCase(C);
+End;
+
+Function LowerCase(S: String): String;
+Begin
+    LowerCase := System.LowerCase(S);
+End;
+
+Function UpperCase(S: String): String;
+Begin
+    UpperCase := UpCase(S);
 End;
 
 End.
