@@ -26,10 +26,10 @@ Begin
     R2 := FOO + BAR + BAZ;
     R3 := FOO * BAR + BAZ;
     R4 := FOO + BAR * BAZ;
-    WriteLn('R0=', R0:8:3);
-    WriteLn('R1=', R1:8:3);
-    WriteLn('R2=', R2:8:3);
-    WriteLn('R3=', R3:8:3);
-    WriteLn('R4=', R4:8:3);
+    WriteLn('R0=', R0:8:2);
+    WriteLn('R1=', R1:8:2);
+    WriteLn('R2=', R2:8:2);
+    WriteLn('R3=', R3:8:2);
+    WriteLn('R4=', R4:8:2);
     // FOO := 12;
 End.
