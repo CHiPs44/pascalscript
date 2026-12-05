@@ -28,36 +28,48 @@ Begin
     WriteLn('------------------------------');
     WriteLn('String constants and functions');
     WriteLn('------------------------------');
+
     Write(HelloWorld);
     WriteOkOrFailed(HelloWorld = 'Hello, World!');
+
     s1 := 'Hello';
     Write('s1 = ', s1);
     WriteOkOrFailed(s1 = 'Hello');
+
     s2 := 'World';
     Write('s2 = ', s2);
     WriteOkOrFailed(s2 = 'World');
+
     s3 := s1 + ', ' + s2 + '!';
     Write('s3 = s1 + s2 + ! = ', s3);
     WriteOkOrFailed(s3 = 'Hello, World!');
+
     s4 := '';
     For I := 1 to 10 do
         s4 := s4 + '-_';
     Write('s4 = ', s4);
     WriteOkOrFailed(s4 <> '-_-_-_-_-_-_-_-_-_-');
+
     Write('Length(''', s1, ''') = ', Length(s1));
     WriteOkOrFailed(Length(s1) = 5);
+
     Write('Length(''', s2, ''') = ', Length(s2));
     WriteOkOrFailed(Length(s2) = 5);
+
     Write('LowerCase(''', s2, ''') = ', LowerCase(s2));
     WriteOkOrFailed(LowerCase(s2) = 'world');
+
     Write('UpperCase(''', s1, ''') = ', UpperCase(s1));
     WriteOkOrFailed(UpperCase(s1) = 'HELLO');
+
     C := LowerCase('A');
     Write('LowerCase(''A'') = ''', C,'''');
     WriteOkOrFailed(C = 'a');
+
     C := UpperCase('a');
     Write('UpperCase(''a'') = ''', C,'''');
     WriteOkOrFailed(C = 'A');
+
     C := 'A';
     S1 := C;
     Write('S1 = C = "', S1, '"');
@@ -68,18 +80,21 @@ Begin
     WriteOkOrFailed(S1 = C);
     Write('            ');
     WriteOkOrFailed(S1 = 'A');
+
     // // // Won't work unti PascalScript strings are no longer C strings
     // // // S1 := Chr(0);
     // // // Write('Length(S1) = ', Length(S1));
     // // // WriteOkOrFailed(Length(S1) = 1);
+
     S1 := Chr(66);
     Write('S1 = Chr(66) = ', S1);
     WriteOkOrFailed(S1 = 'B');
-    { *** POS *** }
+
     S1 := HelloWorld;
     I := Pos('lo', S1);
     Write('Pos(''lo'', ''', S1, ''') = ', I);
     WriteOkOrFailed(I = 4);
+
     S2 := 'The quick brown fox jumps over the lazy dog!';
     I := Pos('ZZ', S2);
     Write('Pos(''ZZ'', ''', S2, ''') = ', I);
