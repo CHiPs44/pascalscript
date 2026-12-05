@@ -152,7 +152,7 @@ function(add_executable_pascal_examples DIR LABEL)
                         "-DPASCALSCRIPT_EXECUTABLE=$<TARGET_FILE:pascalscript>"
                         "-DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/fpc/${TEST_NAME}"
                         "-DFPC_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/${TEST_NAME}.fpc"
-                        "-DPASCALSCRIPT_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/fpc/${TEST_NAME}/pascalscript.out"
+                        "-DPASCALSCRIPT_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/${TEST_NAME}.out"
                         "-DFPC_PROGRAM=${CMAKE_CURRENT_BINARY_DIR}/fpc/${TEST_NAME}/${TEST_NAME}${CMAKE_EXECUTABLE_SUFFIX}"
                         -P "${CMAKE_CURRENT_SOURCE_DIR}/test/compare_pascal_example.cmake"
                 )
