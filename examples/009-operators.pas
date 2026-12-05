@@ -26,7 +26,7 @@ Begin
     u := $FFFFFFFF;
     WriteLn('  - Unsigned:                       = ', u:12);
     z := 3.14;
-    WriteLn('  - Real:                           = ', z:12:8);
+    WriteLn('  - Real:                           = ', z:10:4);
     c1 := 'A';
     WriteLn('  - Char:                           = ''', c1, '''');
     s1 := 'PascalScript';
@@ -70,13 +70,13 @@ Begin
     x := 10.0;
     y := 3.0;
     z := x + y;
-    WriteLn('  - Addition:              10.0 + 3.0 = ', z:12:8);
+    WriteLn('  - Addition:              10.0 + 3.0 = ', z:10:4);
     z := x - y;
-    WriteLn('  - Subtraction:           10.0 - 3.0 = ', z:12:8);
+    WriteLn('  - Subtraction:           10.0 - 3.0 = ', z:10:4);
     z := x * y;
-    WriteLn('  - Multiplication:        10.0 * 3.0 = ', z:12:8);
+    WriteLn('  - Multiplication:        10.0 * 3.0 = ', z:10:4);
     z := x / y;
-    WriteLn('  - Division:              10.0 / 3.0 = ', z:12:8);
+    WriteLn('  - Division:              10.0 / 3.0 = ', z:10:4);
 
     WriteLn('*** Unary operators');
     k := MaxInt;
@@ -144,13 +144,13 @@ Begin
     x := 3.5;
     y := 3.0;
     z := i + x;
-    WriteLn('  - Integer + Real:        2 + 3.5     = ', z:12:8);
+    WriteLn('  - Integer + Real:        2 + 3.5     = ', z:10:4);
     z := u * x;
-    WriteLn('  - Unsigned * Real:       5 * 3.5     = ', z:12:8);
+    WriteLn('  - Unsigned * Real:       5 * 3.5     = ', z:10:4);
     z := i / u;
-    WriteLn('  - Integer / Unsigned:    2 / 5       = ', z:12:8);
+    WriteLn('  - Integer / Unsigned:    2 / 5       = ', z:10:4);
     z := u + i + x;
-    WriteLn('  - Mixed:                 5 + 2 + 3.5 = ', z:12:8);
+    WriteLn('  - Mixed:                 5 + 2 + 3.5 = ', z:10:4);
 
     WriteLn('*** Complex expression');
     i := 10;
@@ -159,7 +159,7 @@ Begin
     u := 5;
     x := 3.5;
     z := (i + j) * x / u - k; // Mixed expression with parentheses
-    WriteLn('  - Complex expression:    (10 + 3) * 3.5 / 5 - 42 = ', z:12:8);
+    WriteLn('  - Complex expression:    (10 + 3) * 3.5 / 5 - 42 = ', z:10:4);
 
     WriteLn('*** Addition below should display $FFFFFFFF / ', $FFFFFFFF, ':');
     WriteLn('  - ', $55555555, ' + ', $AAAAAAAA, ' = ', $55555555 + $AAAAAAAA, ' (MaxUInt=', MaxUInt, ')');
