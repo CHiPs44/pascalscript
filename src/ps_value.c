@@ -6,7 +6,6 @@
 
 #include <assert.h>
 #include <ctype.h>
-#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -42,8 +41,9 @@ ps_value *ps_value_free(ps_value *value)
     case PS_TYPE_UNKNOWN:
         return NULL;
     case PS_TYPE_STRING:
-        // TODO release from string heap
-        ps_string_free(value->data.s);
+        // will be released from string heap
+        // ps_string_free(value->data.s);
+        value->data.s = NULL;
         break;
     case PS_TYPE_ARRAY:
         ps_array_free_data(value->data.a);
