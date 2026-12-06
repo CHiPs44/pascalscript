@@ -36,5 +36,5 @@ Begin
     L := Succ(L);
     WriteLn('L=''', L, '''');
     C := Green;
-    WriteLn(C, ' ', Ord(C));
+    WriteLn('Green ', Ord(C));
 End.

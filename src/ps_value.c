@@ -433,10 +433,10 @@ ps_value *ps_value_set_string(ps_value *value, ps_string *s) { PS_VALUE_SET(ps_s
 
 #define REAL_VALUE                                                                                                     \
     if (width > 0)                                                                                                     \
-        if (precision == 0)                                                                                            \
-            snprintf(buffer, sizeof(buffer) - 1, "%*" PS_REAL_FMT_WP, width, value->data.r);                           \
-        else                                                                                                           \
+        if (precision > 0)                                                                                             \
             snprintf(buffer, sizeof(buffer) - 1, "%*.*" PS_REAL_FMT_WP, width, precision, value->data.r);              \
+        else                                                                                                           \
+            snprintf(buffer, sizeof(buffer) - 1, "%" PS_REAL_FMT_W, value->data.r);                                    \
     else                                                                                                               \
         snprintf(buffer, sizeof(buffer) - 1, "%" PS_REAL_FMT, value->data.r);
 

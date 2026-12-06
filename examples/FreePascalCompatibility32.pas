@@ -14,26 +14,30 @@ Unit FreePascalCompatibility32;
 
 Interface
 
+Uses
+  Math;
+
 Const
-  { PascalScript version }
+  { PascalScript bitness and version }
+  PS_BITNESS = 32;
   PS_VERSION = '0.1.2.3';
   PS_VERSION_MAJOR = 0;
   PS_VERSION_MINOR = 1;
   PS_VERSION_PATCH = 2;
   PS_VERSION_BUILD = 3;
-  PS_BITNESS = 32;
-  { Integer constant }
+  { Integer constants }
   MaxInt     = $7FFFFFFF;
   MinInt     = -MaxInt-1;
   { Maximum unsigned integer }
   MaxUint    = $FFFFFFFF;
-  { Real constants }
-  MinReal    = -1.17549435082228750796873653722224568e-38;
-  MaxReal    = 3.40282346638528859811704183484516925e38;
-  EpsReal    = 1.19209289550781250000000000000000000e-7;
+  { Real constants as Single values }
+  MinReal    = MinSingle;
+  MaxReal    = MaxSingle;
+  EpsReal    = 1.1920928955078125E-07;
 
 Type
   Unsigned = 0..MaxUint;
+  Real = Single;
 
 { Supplemental functions and procedures }
 
@@ -51,7 +55,7 @@ Function UpperCase(S: String): String;
 
 Implementation
 
-Uses SysUtils, StrUtils;
+Uses SysUtils;
 
 Function Even(N: Integer): Boolean;
 Begin

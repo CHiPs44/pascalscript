@@ -23,7 +23,7 @@ static ps_string_heap *string_heap;
 static ps_interpreter *interpreter;
 static int failures;
 static int successes;
-static bool show_successes = true;
+static bool show_successes = false;
 
 #define CHECK(expression)                                                                                              \
     do                                                                                                                 \
