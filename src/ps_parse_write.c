@@ -18,8 +18,7 @@
 #include "ps_system.h"
 #include "ps_token.h"
 
-static inline bool ps_parse_write_format(ps_compiler *compiler, ps_ast_block *block, int16_t *width,
-                                         int16_t *precision)
+static inline bool ps_parse_write_format(ps_compiler *compiler, ps_ast_block *block, int16_t *width, int16_t *precision)
 {
     assert(compiler != NULL);
     assert(block != NULL);
@@ -30,8 +29,8 @@ static inline bool ps_parse_write_format(ps_compiler *compiler, ps_ast_block *bl
     (void)start_line;
     (void)start_column;
 
-    *width = 0;
-    *precision = 0;
+    *width = -1;
+    *precision = -1;
     if (lexer->current_token.type == PS_TOKEN_COLON)
     {
         READ_NEXT_TOKEN_OR_RETURN_FALSE
@@ -98,8 +97,8 @@ static bool ps_parse_write_expression(ps_compiler *compiler, ps_ast_block *block
 {
     PARSE_BEGIN("WRITE", "EXPRESSION")
 
-    int16_t width = 0;
-    int16_t precision = 0;
+    int16_t width = -1;
+    int16_t precision = -1;
     ps_ast_node *expression = NULL;
 
     // Check number of arguments
