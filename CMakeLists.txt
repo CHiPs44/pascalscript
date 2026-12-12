@@ -34,6 +34,11 @@ set(PS_VERSION_PATCH "${CMAKE_MATCH_3}")
 set(PS_VERSION_BUILD "${CMAKE_MATCH_4}")
 project(pascalscript VERSION ${PS_VERSION_MAJOR}.${PS_VERSION_MINOR}.${PS_VERSION_PATCH}.${PS_VERSION_BUILD} LANGUAGES C)
 
+# Use the command-line bitness override for every project target
+if(DEFINED PS_BITNESS)
+  add_compile_definitions(PS_BITNESS=${PS_BITNESS})
+endif()
+
 # Enable AddressSanitizer for all project targets
 # ==============================================
 option(ENABLE_ASAN "Build with AddressSanitizer" OFF)

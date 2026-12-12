@@ -23,7 +23,7 @@ Begin
     WriteLn('*** Assignment operator');
     k := 42;
     WriteLn('  - Integer:                        = ', k:12);
-    u := $FFFFFFFF;
+    u := MaxUInt;
     WriteLn('  - Unsigned:                       = ', u:12);
     z := 3.14;
     WriteLn('  - Real:                           = ', z:12:4);
@@ -61,8 +61,16 @@ Begin
     WriteLn('  - Division:              10 Div 3 = ', w:12);
     w := u Mod v;
     WriteLn('  - Modulo:                10 Mod 3 = ', w:12);
-    u := $55555555;
-    v := $AAAAAAAA;
+    If PS_BITNESS=16 Then
+        Begin
+            u := $5555;
+            v := $AAAA;
+        End
+    Else
+        Begin
+            u := $5555 shl 16 + $5555;
+            v := $AAAA shl 16 + $AAAA;
+        End;
     w := u + v;
     WriteLn('  - Addition:             $FFFFFFFF = ', w:12);
 
@@ -84,10 +92,13 @@ Begin
     WriteLn('  - Unary minus:           -Maxint       = ', k:12);
     b3 := Not (i > j);
     WriteLn('  - Logical not:           Not (10 > 3) is ', b3);
-    v := $55555555;
+    If PS_BITNESS=16 Then
+        v := $5555
+    Else
+        v := $5555 shl 16 + $5555;
     u := Not v;
     WriteLn('  - Bitwise not:           Not $55555555 = ', u);
-    If u = $AAAAAAAA then
+    If u = $AAAA shl 16 + $AAAA then
         WriteLn('    (matches expected value $AAAAAAAA)')
     else
         WriteLn('    (does NOT match expected value $AAAAAAAA)');
@@ -161,8 +172,8 @@ Begin
     z := (i + j) * x / u - k; // Mixed expression with parentheses
     WriteLn('  - Complex expression:    (10 + 3) * 3.5 / 5 - 42 = ', z:12:4);
 
-    WriteLn('*** Addition below should display $FFFFFFFF / ', $FFFFFFFF, ':');
-    WriteLn('  - ', $55555555, ' + ', $AAAAAAAA, ' = ', $55555555 + $AAAAAAAA, ' (MaxUInt=', MaxUInt, ')');
+    WriteLn('*** Addition below should display $FFFFFFFF / ', $FFFF shl 16 + $FFFF, ':');
+    WriteLn('  - ', $5555 shl 16 + $5555, ' + ', $AAAA shl 16 + $AAAA, ' = ', $5555 shl 16 + $5555 + $AAAA shl 16 + $AAAA, ' (MaxUInt=', MaxUInt, ')');
 
     WriteLn('--------------------------------------------------------------------------------');
     WriteLn('OK');

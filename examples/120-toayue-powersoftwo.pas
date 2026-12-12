@@ -11,7 +11,7 @@ Program PowersofTwo;
 
 Const
   numperline = 5;
-  maxnum = 20000;
+  maxnum = 16000;
   base = 2;
 
 Var

@@ -34,12 +34,20 @@ int main(void)
     ps_value_free(dummy);
 
     printf("TEST VALUE: INTEGER\n");
+#if PS_BITNESS == 16
+    ps_value *integer_value = ps_value_set_integer(NULL, -12345);
+#else
     ps_value *integer_value = ps_value_set_integer(NULL, -1234567890);
+#endif
     ps_value_debug(stdout, "I=", integer_value);
     ps_value_free(integer_value);
 
     printf("TEST VALUE: UNSIGNED\n");
+#if PS_BITNESS == 16
+    ps_value *unsigned_value = ps_value_set_unsigned(NULL, 0xDEAD);
+#else
     ps_value *unsigned_value = ps_value_set_unsigned(NULL, 0xDEADBEEF);
+#endif
     ps_value_debug(stdout, "U=", unsigned_value);
     ps_value_free(unsigned_value);
 
@@ -104,11 +112,20 @@ int main(void)
         ok &= check(strcmp((char *)copy1->data.s->str, "x") == 0, "CHAR TO STRING NO HEAP CONTENT");
     }
     ps_value_free(char_value_x);
+    // Standalone strings created by ps_value_set_string and by the NULL-heap
+    // char => string path are not heap-owned: free them before ps_value_free
+    // nullifies the pointers (the owner frees them, see ps_execute_read.c)
+    ps_string_free(other->data.s);
+    other->data.s = NULL;
     ps_value_free(other);
     copy3->data.s = NULL; // legacy share: the source value owns the string
     ps_value_free(copy3);
-    ps_value_free(copy2);
+    ps_value_free(copy2);          // heap-owned "hello": released by ps_string_heap_free below
+    ps_string_free(copy1->data.s); // standalone 'x' from CHAR TO STRING NO HEAP
+    copy1->data.s = NULL;
     ps_value_free(copy1);
+    ps_string_free(string_from->data.s);
+    string_from->data.s = NULL;
     ps_value_free(string_from);
     ps_string_heap_free(heap);
 

@@ -24,7 +24,7 @@ Begin
 End;
 
 Begin
-    WriteLn('*** PascalScript version ', PS_VERSION, ' ', PS_BITNESS, ' bits ***');
+    // WriteLn('*** PascalScript version ', PS_VERSION, ' ', PS_BITNESS, ' bits ***');
     WriteLn('------------------------------');
     WriteLn('String constants and functions');
     WriteLn('------------------------------');
