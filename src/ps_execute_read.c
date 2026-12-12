@@ -22,9 +22,7 @@ static bool ps_execute_procedure_read_argument(ps_interpreter *interpreter, cons
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_EXPECTED_VARIABLE,
                                                 "Read argument %d must be a variable", i);
 
-    ps_value value = {.allocated = false,
-                      .type = variable_node->variable->value->type,
-                      .data = {0}};
+    ps_value value = {.allocated = false, .type = variable_node->variable->value->type, .data = {0}};
     if (!ps_procedure_read(interpreter, stdin, &value))
         return false;
     if (!ps_interpreter_set_variable_value(interpreter, variable_node, &value))
@@ -94,9 +92,7 @@ static bool ps_execute_procedure_readstr(ps_interpreter *interpreter, const ps_a
             return ps_interpreter_set_error_message(interpreter, PS_ERROR_EXPECTED_VARIABLE,
                                                     "ReadStr argument %d must be a variable", i);
         }
-        ps_value value = {.allocated = false,
-                          .type = variable_node->variable->value->type,
-                          .data = {0}};
+        ps_value value = {.allocated = false, .type = variable_node->variable->value->type, .data = {0}};
         if (!ps_procedure_readstr(interpreter, buffer, &value))
         {
             ps_string_free(buffer);
@@ -126,9 +122,11 @@ bool ps_execute_procedure_read_call(ps_interpreter *interpreter, const ps_ast_ca
     if (procedure_call->executable == &ps_system_procedure_read ||
         procedure_call->executable == &ps_system_procedure_readln)
         return ps_execute_procedure_read_or_readln(interpreter, procedure_call);
+
     if (procedure_call->executable == &ps_system_procedure_readstr)
         return ps_execute_procedure_readstr(interpreter, procedure_call);
 
     return ps_interpreter_set_error_message(interpreter, PS_ERROR_UNEXPECTED_AST_NODE,
-                                            "Unexpected procedure in Read executor");
+                                            "Unexpected procedure %s in Read executor",
+                                            procedure_call->executable->name);
 }
