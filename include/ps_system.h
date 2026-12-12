@@ -32,6 +32,7 @@ extern "C"
                                             .value = &ps_value_function_##VALUE,                                       \
                                             .system = true,                                                            \
                                             .allocated = false};
+
 #define PS_SYSTEM_PROCEDURE(VALUE, NAME, KIND, CALLABLE_FIELD, CALLABLE)                                               \
     ps_executable ps_executable_procedure_##VALUE = {.kind = KIND, CALLABLE_FIELD = CALLABLE};                         \
     ps_value ps_value_procedure_##VALUE = {.type = &ps_system_procedure,                                               \
