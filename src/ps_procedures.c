@@ -10,6 +10,7 @@
 #include "ps_ast.h"
 #include "ps_error.h"
 #include "ps_executable.h"
+#include "ps_functions.h"
 #include "ps_interpreter.h"
 #include "ps_procedures.h"
 #include "ps_system.h"
@@ -34,6 +35,7 @@ PS_SYSTEM_PROCEDURE(writestr , "WRITESTR" , PS_EXECUTABLE_PROC_STRING_WRITE, .pr
 bool ps_procedures_init(ps_ast_block *system)
 {
     ps_error system_error = PS_ERROR_NONE;
+
     ADD_SYSTEM_SYMBOL(ps_system_procedure_dec)
     ADD_SYSTEM_SYMBOL(ps_system_procedure_inc)
     ADD_SYSTEM_SYMBOL(ps_system_procedure_randomize)
@@ -43,24 +45,26 @@ bool ps_procedures_init(ps_ast_block *system)
     ADD_SYSTEM_SYMBOL(ps_system_procedure_write)
     ADD_SYSTEM_SYMBOL(ps_system_procedure_writeln)
     ADD_SYSTEM_SYMBOL(ps_system_procedure_writestr)
+
     return true;
+
 error:
     return false;
 }
 
-bool ps_procedure_inc_or_dec(ps_interpreter *interpreter, ps_symbol *variable, bool is_inc)
+static bool ps_procedure_inc_or_dec(ps_interpreter *interpreter, const ps_ast_variable *variable, bool is_inc)
 {
-    (void)variable;
-    (void)is_inc;
-    return ps_interpreter_set_error_message(interpreter, PS_ERROR_NOT_IMPLEMENTED, "%s", is_inc ? "INC" : "DEC");
-    /*
     ps_value value = {0};
+
     if (!ps_interpreter_get_variable_value(interpreter, variable, &value))
         return false;
+
     if (!ps_value_is_ordinal(&value))
         return ps_interpreter_return_false(interpreter, PS_ERROR_UNEXPECTED_TYPE);
+
     ps_value new_value = {.allocated = false, .type = value.type, .data = {0}};
     ps_value_type base = ps_value_get_base(&value);
+
     switch (base)
     {
     case PS_TYPE_CHAR:
@@ -74,21 +78,23 @@ bool ps_procedure_inc_or_dec(ps_interpreter *interpreter, ps_symbol *variable, b
     default:
         return ps_interpreter_return_false(interpreter, PS_ERROR_UNEXPECTED_TYPE);
     }
-    ps_error error = ps_value_copy(&new_value, &value, interpreter->range_check);
+
+    ps_error error = ps_interpreter_copy_value(interpreter, &new_value, &value);
     if (error != PS_ERROR_NONE)
         return ps_interpreter_return_false(interpreter, error);
+
     if (!ps_interpreter_set_variable_value(interpreter, variable, &value))
         return false;
+
     return true;
-    */
 }
 
-bool ps_procedure_dec(ps_interpreter *interpreter, ps_symbol *variable)
+bool ps_procedure_dec(ps_interpreter *interpreter, const ps_ast_variable *variable)
 {
     return ps_procedure_inc_or_dec(interpreter, variable, false);
 }
 
-bool ps_procedure_inc(ps_interpreter *interpreter, ps_symbol *variable)
+bool ps_procedure_inc(ps_interpreter *interpreter, const ps_ast_variable *variable)
 {
     return ps_procedure_inc_or_dec(interpreter, variable, true);
 }

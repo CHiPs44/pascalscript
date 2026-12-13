@@ -34,9 +34,9 @@ extern "C"
     /* clang-format off */
 
     /** @brief Execute system procedure Dec(Variable) */
-    bool ps_procedure_dec      (ps_interpreter *interpreter, ps_symbol *variable                                                  );
+    bool ps_procedure_dec      (ps_interpreter *interpreter, const ps_ast_variable *variable                                      );
     /** @brief Execute system procedure Inc(Variable) */
-    bool ps_procedure_inc      (ps_interpreter *interpreter, ps_symbol *variable                                                  );
+    bool ps_procedure_inc      (ps_interpreter *interpreter, const ps_ast_variable *variable                                      );
 
     /** @brief Execute system procedure Randomize */
     bool ps_procedure_randomize(ps_interpreter *interpreter, const ps_value *value                                                );

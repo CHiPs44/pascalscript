@@ -30,8 +30,8 @@ extern "C"
     typedef ps_error (*ps_function_1arg_v       )(ps_interpreter *i, const ps_value *v, ps_value *r);
     typedef ps_error (*ps_function_1arg_s       )(ps_interpreter *i, ps_symbol *s, ps_value *r);
     typedef ps_error (*ps_function_2arg_v       )(ps_interpreter *i, const ps_value *a, const ps_value *b, ps_value *r);
-    typedef bool     (*ps_procedure_1arg_v      )(ps_interpreter *i, const ps_value *v);
-    typedef bool     (*ps_procedure_1arg_s      )(ps_interpreter *i, ps_symbol *s);
+    typedef bool     (*ps_procedure_1arg_v      )(ps_interpreter *i, const ps_value *val);
+    typedef bool     (*ps_procedure_1arg_s      )(ps_interpreter *i, const ps_ast_variable *var);
     typedef bool     (*ps_procedure_file_read   )(ps_interpreter *i, FILE *f, ps_value *s);
     typedef bool     (*ps_procedure_file_write  )(ps_interpreter *i, FILE *f, const ps_value *v, int16_t w, int16_t p);
     typedef bool     (*ps_procedure_string_read )(ps_interpreter *i, ps_string *s, ps_value *v);
