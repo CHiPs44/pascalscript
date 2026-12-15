@@ -334,7 +334,7 @@ static bool ps_parse_inc_or_dec(ps_compiler *compiler, ps_ast_block *block, ps_s
 {
     PARSE_BEGIN("EXECUTABLE", "INC_OR_DEC")
 
-    ps_symbol *owner = NULL;
+    ps_ast_block *owner = NULL;
     ps_symbol *symbol = NULL;
     if (!ps_parse_variable_reference(compiler, block, &owner, &symbol))
         TRACE_ERROR("VARIABLE")
@@ -343,7 +343,7 @@ static bool ps_parse_inc_or_dec(ps_compiler *compiler, ps_ast_block *block, ps_s
     if (variable == NULL)
         RETURN_ERROR(PS_ERROR_OUT_OF_MEMORY)
     ps_ast_node *args[1] = {0};
-    args[0] = variable;
+    args[0] = (ps_ast_node *)variable;
     *call = ps_ast_create_call(start_line, start_column, PS_AST_PROCEDURE_CALL, executable, 1, args, NULL);
     if (*call == NULL)
         RETURN_ERROR(PS_ERROR_OUT_OF_MEMORY)
@@ -390,7 +390,7 @@ bool ps_parse_procedure_or_function_call(ps_compiler *compiler, ps_ast_block *bl
     else if (executable == &ps_system_procedure_inc || executable == &ps_system_procedure_dec)
     {
         // Inc or Dec have 0 argument
-        if (!ps_parse_inc_or_dec(compiler, block, call))
+        if (!ps_parse_inc_or_dec(compiler, block, executable, call))
             TRACE_ERROR("INC_OR_DEC");
     }
     else if (executable->system)
