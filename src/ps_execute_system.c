@@ -70,7 +70,26 @@ bool ps_execute_procedure_call_system(ps_interpreter *interpreter, const ps_ast_
                                                     procedure_call->n_args);
     }
 
-    // Dec, Inc, ...
+    if (procedure_call->executable == &ps_system_procedure_inc ||
+        procedure_call->executable == &ps_system_procedure_dec)
+    {
+        PS_AST_DEBUG_EXECUTION(interpreter, PS_DEBUG_VERBOSE, "System procedure: INC or DEC");
+        if (procedure_call->n_args == 1)
+        {
+            if (procedure_call->executable == &ps_system_procedure_inc)
+                return ps_procedure_inc(interpreter, (ps_ast_variable *)(procedure_call->args[0]));
+            else
+                return ps_procedure_dec(interpreter, (ps_ast_variable *)(procedure_call->args[0]));
+        }
+        else if (procedure_call->n_args == 2)
+        {
+            return ps_interpreter_set_error_message(interpreter, PS_ERROR_NOT_IMPLEMENTED,
+                                                    "%s with 2 arguments not implemented yet",
+                                                    procedure_call->executable->name);
+        }
+    }
+
+    // ???
     return ps_interpreter_set_error_message(interpreter, PS_ERROR_NOT_IMPLEMENTED, "%s not implemented yet",
                                             procedure_call->executable->name);
 }

@@ -41,6 +41,7 @@
 // #define DEBUG_SOURCE "examples/015-function-in-writeln.pas"
 // #define DEBUG_SOURCE "examples/016-writestr.pas"
 // #define DEBUG_SOURCE "examples/017-strings-hash-control.pas"
+// #define DEBUG_SOURCE "examples/018-inc-dec.pas"
 // #define DEBUG_SOURCE "examples/021-repeat-until.pas"
 // #define DEBUG_SOURCE "examples/024-for-do.pas"
 // #define DEBUG_SOURCE "examples/030-array0.pas"

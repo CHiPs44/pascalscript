@@ -334,10 +334,16 @@ static bool ps_parse_inc_or_dec(ps_compiler *compiler, ps_ast_block *block, ps_s
 {
     PARSE_BEGIN("EXECUTABLE", "INC_OR_DEC")
 
+    EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_LEFT_PARENTHESIS)
+    READ_NEXT_TOKEN_OR_RETURN_FALSE
+
     ps_ast_block *owner = NULL;
     ps_symbol *symbol = NULL;
     if (!ps_parse_variable_reference(compiler, block, &owner, &symbol))
         TRACE_ERROR("VARIABLE")
+
+    EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_RIGHT_PARENTHESIS)
+    READ_NEXT_TOKEN_OR_RETURN_FALSE
 
     ps_ast_variable *variable = ps_ast_create_variable_simple(start_line, start_column, owner, PS_AST_LVALUE, symbol);
     if (variable == NULL)

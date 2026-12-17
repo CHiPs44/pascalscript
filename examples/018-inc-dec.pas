@@ -5,13 +5,54 @@
 *)
 Program IncDec;
 
+Type
+  Enum = (One, Two, Three);
+
 Var
   I: Integer;
   U: Unsigned;
+  C: Char;
+  E: Enum;
 
 Begin
-  I := 0;
-  WriteLn('I=', I);
+  WriteLn('Integer');
+  I := 42;
+  WriteLn('1. I     = ', I);
   Inc(I);
-  WriteLn('I=', I);
+  WriteLn('2. I + 1 = ', I);
+  Dec(I);
+  WriteLn('3. I     = ', I);
+  If I<>42 Then WriteLn('FAILED!');
+  WriteLn('Unsigned');
+  U := 42;
+  WriteLn('1. U     = ', U);
+  Inc(I);
+  WriteLn('2. U + 1 = ', U);
+  Dec(I);
+  WriteLn('3. U     = ', U);
+  If U<>42 Then WriteLn('FAILED!');
+  WriteLn('Char');
+  C := 'A';
+  WriteLn('1. C     = ', C);
+  Inc(C);
+  WriteLn('2. C     = ', C);
+  Inc(C);
+  WriteLn('3. C     = ', C);
+  Inc(C);
+  WriteLn('4. C     = ', C);
+  Dec(C);
+  WriteLn('5. C     = ', C);
+  Dec(C);
+  WriteLn('6. C     = ', C);
+  Dec(C);
+  WriteLn('7. C     = ', C);
+  If C<>'A' Then WriteLn('FAILED!');
+  WriteLn('Enum');
+  E := Two;
+  WriteLn('1. E     = ', E);
+  Inc(E);
+  WriteLn('2. E + 1 = ', E);
+  Dec(E);
+  WriteLn('3. E     = ', E);
+  If E<>Two Then WriteLn('FAILED!');
 End.

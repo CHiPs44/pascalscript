@@ -608,20 +608,24 @@ static void test_ps_function_get_tick_count(void)
 
 static void test_ps_procedure_dec(void)
 {
-    ps_symbol symbol_variable = {.name = "VALUE", .kind = PS_SYMBOL_KIND_VARIABLE};
+    ps_value value = {.allocated = false, .type = &ps_system_integer, .data = {0}};
+    ps_symbol symbol_variable = {.name = "VALUE", .kind = PS_SYMBOL_KIND_VARIABLE, .value = &value};
     ps_ast_variable variable = {0};
     variable.variable = &symbol_variable;
-    CHECK(!ps_procedure_dec(interpreter, &variable));
-    CHECK(interpreter->error == PS_ERROR_NOT_IMPLEMENTED);
+    CHECK(ps_procedure_dec(interpreter, &variable));
+    CHECK(interpreter->error == PS_ERROR_NONE);
+    CHECK(variable.variable->value->data.i == -1);
 }
 
 static void test_ps_procedure_inc(void)
 {
-    ps_symbol symbol_variable = {.name = "VALUE", .kind = PS_SYMBOL_KIND_VARIABLE};
+    ps_value value = {.allocated = false, .type = &ps_system_integer, .data = {0}};
+    ps_symbol symbol_variable = {.name = "VALUE", .kind = PS_SYMBOL_KIND_VARIABLE, .value = &value};
     ps_ast_variable variable = {0};
     variable.variable = &symbol_variable;
-    CHECK(!ps_procedure_inc(interpreter, &variable));
-    CHECK(interpreter->error == PS_ERROR_NOT_IMPLEMENTED);
+    CHECK(ps_procedure_inc(interpreter, &variable));
+    CHECK(interpreter->error == PS_ERROR_NONE);
+    CHECK(variable.variable->value->data.i == 1);
 }
 
 static void test_ps_procedure_randomize(void)

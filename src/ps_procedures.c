@@ -79,9 +79,8 @@ static bool ps_procedure_inc_or_dec(ps_interpreter *interpreter, const ps_ast_va
         return ps_interpreter_return_false(interpreter, PS_ERROR_UNEXPECTED_TYPE);
     }
 
-    ps_error error = ps_interpreter_copy_value(interpreter, &new_value, &value);
-    if (error != PS_ERROR_NONE)
-        return ps_interpreter_return_false(interpreter, error);
+    if (!ps_interpreter_copy_value(interpreter, &new_value, &value))
+        return false;
 
     if (!ps_interpreter_set_variable_value(interpreter, variable, &value))
         return false;
