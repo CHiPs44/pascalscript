@@ -606,27 +606,69 @@ static void test_ps_function_get_tick_count(void)
     CHECK(result.type == &ps_system_unsigned);
 }
 
-static void test_ps_procedure_dec(void)
+static void test_ps_procedure_change(bool (*procedure)(ps_interpreter *, const ps_ast_variable *), ps_integer expected)
 {
-    ps_value value = {.allocated = false, .type = &ps_system_integer, .data = {0}};
-    ps_symbol symbol_variable = {.name = "VALUE", .kind = PS_SYMBOL_KIND_VARIABLE, .value = &value};
-    ps_ast_variable variable = {0};
-    variable.variable = &symbol_variable;
-    CHECK(ps_procedure_dec(interpreter, &variable));
+    ps_symbol_table *symbols = ps_symbol_table_alloc(8, 4);
+    CHECK(symbols != NULL);
+    if (symbols == NULL)
+        return;
+
+    ps_ast_block *block = ps_ast_create_block(0, 0, NULL, PS_AST_PROCEDURE, "CHANGE", symbols);
+    CHECK(block != NULL);
+    if (block == NULL)
+    {
+        ps_symbol_table_free(symbols);
+        return;
+    }
+
+    ps_value slot = {.type = &ps_system_integer, .data.h = 0};
+    ps_symbol *symbol = ps_symbol_alloc(PS_SYMBOL_KIND_VARIABLE, "VALUE", &slot);
+    CHECK(symbol != NULL);
+    if (symbol == NULL)
+        goto cleanup;
+
+    if (ps_symbol_table_add(block->symbols, symbol) != PS_ERROR_NONE)
+    {
+        CHECK(false);
+        ps_symbol_free(symbol);
+        goto cleanup;
+    }
+    block->n_vars = 1;
+
+    ps_ast_variable *variable = ps_ast_create_variable_simple(0, 0, block, PS_AST_LVALUE, symbol);
+    CHECK(variable != NULL);
+    if (variable == NULL)
+        goto cleanup;
+
+    bool entered = ps_interpreter_enter_frame(interpreter, block);
+    CHECK(entered);
+    if (!entered)
+    {
+        ps_ast_free_node((ps_ast_node *)variable);
+        goto cleanup;
+    }
+
+    ps_value initial = integer_value(0);
+    CHECK(ps_interpreter_set_variable_value(interpreter, variable, &initial));
+    CHECK(procedure(interpreter, variable));
     CHECK(interpreter->error == PS_ERROR_NONE);
-    CHECK(variable.variable->value->data.i == -1);
+
+    ps_value result = {0};
+    CHECK(ps_interpreter_get_variable_value(interpreter, variable, &result));
+    CHECK(result.type == &ps_system_integer);
+    CHECK(result.data.i == expected);
+
+    CHECK(ps_interpreter_exit_frame(interpreter));
+    ps_ast_free_node((ps_ast_node *)variable);
+
+cleanup:
+    ps_ast_free_block(block);
+    ps_symbol_table_free(symbols);
 }
 
-static void test_ps_procedure_inc(void)
-{
-    ps_value value = {.allocated = false, .type = &ps_system_integer, .data = {0}};
-    ps_symbol symbol_variable = {.name = "VALUE", .kind = PS_SYMBOL_KIND_VARIABLE, .value = &value};
-    ps_ast_variable variable = {0};
-    variable.variable = &symbol_variable;
-    CHECK(ps_procedure_inc(interpreter, &variable));
-    CHECK(interpreter->error == PS_ERROR_NONE);
-    CHECK(variable.variable->value->data.i == 1);
-}
+static void test_ps_procedure_dec(void) { test_ps_procedure_change(ps_procedure_dec, -1); }
+
+static void test_ps_procedure_inc(void) { test_ps_procedure_change(ps_procedure_inc, 1); }
 
 static void test_ps_procedure_randomize(void)
 {
