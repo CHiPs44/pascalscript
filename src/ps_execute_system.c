@@ -76,10 +76,16 @@ bool ps_execute_procedure_call_system(ps_interpreter *interpreter, const ps_ast_
         PS_AST_DEBUG_EXECUTION(interpreter, PS_DEBUG_VERBOSE, "System procedure: INC or DEC");
         if (procedure_call->n_args == 1)
         {
+            const ps_ast_node *argument = procedure_call->args[0];
+            if (argument == NULL || argument->group != PS_AST_GROUP_LVALUE || argument->kind != PS_AST_LVALUE)
+                return ps_interpreter_set_error_message(interpreter, PS_ERROR_EXPECTED_VARIABLE,
+                                                        "%s argument must be a variable",
+                                                        procedure_call->executable->name);
+            const ps_ast_variable *variable = (const ps_ast_variable *)argument;
             if (procedure_call->executable == &ps_system_procedure_inc)
-                return ps_procedure_inc(interpreter, (ps_ast_variable *)(procedure_call->args[0]));
+                return ps_procedure_inc(interpreter, variable);
             else
-                return ps_procedure_dec(interpreter, (ps_ast_variable *)(procedure_call->args[0]));
+                return ps_procedure_dec(interpreter, variable);
         }
         else if (procedure_call->n_args == 2)
         {

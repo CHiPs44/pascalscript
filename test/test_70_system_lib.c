@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "ps_ast.h"
+#include "ps_execute_system.h"
 #include "ps_frame_stack.h"
 #include "ps_functions.h"
 #include "ps_procedures.h"
@@ -697,6 +698,41 @@ static void test_ps_procedure_inc(void)
     test_ps_procedure_change(ps_procedure_inc, boolean_value(false), boolean_value(true));
 }
 
+static void test_ps_execute_procedure_change_invalid_argument(void)
+{
+    ps_ast_node *args[1] = {(ps_ast_node *)ps_ast_create_literal_value(0, 0, integer_value(0))};
+    CHECK(args[0] != NULL);
+    if (args[0] == NULL)
+        return;
+
+    ps_ast_call *inc_call = ps_ast_create_call(0, 0, PS_AST_PROCEDURE_CALL, &ps_system_procedure_inc, 1, args, NULL);
+    CHECK(inc_call != NULL);
+    if (inc_call != NULL)
+    {
+        CHECK(!ps_execute_procedure_call_system(interpreter, inc_call));
+        CHECK(interpreter->error == PS_ERROR_EXPECTED_VARIABLE);
+        ps_ast_free_call(inc_call);
+    }
+    else
+        ps_ast_free_node(args[0]);
+
+    args[0] = (ps_ast_node *)ps_ast_create_literal_value(0, 0, integer_value(0));
+    CHECK(args[0] != NULL);
+    if (args[0] == NULL)
+        return;
+
+    ps_ast_call *dec_call = ps_ast_create_call(0, 0, PS_AST_PROCEDURE_CALL, &ps_system_procedure_dec, 1, args, NULL);
+    CHECK(dec_call != NULL);
+    if (dec_call != NULL)
+    {
+        CHECK(!ps_execute_procedure_call_system(interpreter, dec_call));
+        CHECK(interpreter->error == PS_ERROR_EXPECTED_VARIABLE);
+        ps_ast_free_call(dec_call);
+    }
+    else
+        ps_ast_free_node(args[0]);
+}
+
 static void test_ps_procedure_randomize(void)
 {
     ps_value seed = integer_value(42);
@@ -893,6 +929,7 @@ int main(void)
     RUN_TEST(test_ps_function_get_tick_count);
     RUN_TEST(test_ps_procedure_dec);
     RUN_TEST(test_ps_procedure_inc);
+    RUN_TEST(test_ps_execute_procedure_change_invalid_argument);
     RUN_TEST(test_ps_procedure_randomize);
     RUN_TEST(test_ps_procedure_read);
     RUN_TEST(test_ps_procedure_readln);
