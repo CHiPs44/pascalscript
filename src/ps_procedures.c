@@ -54,35 +54,24 @@ error:
 
 static bool ps_procedure_inc_or_dec(ps_interpreter *interpreter, const ps_ast_variable *variable, bool is_inc)
 {
-    ps_value value = {0};
+    ps_value old_value = {0};
 
-    if (!ps_interpreter_get_variable_value(interpreter, variable, &value))
+    if (!ps_interpreter_get_variable_value(interpreter, variable, &old_value))
         return false;
 
-    if (!ps_value_is_ordinal(&value))
+    if (!ps_value_is_ordinal(&old_value))
         return ps_interpreter_return_false(interpreter, PS_ERROR_UNEXPECTED_TYPE);
 
-    ps_value new_value = {.allocated = false, .type = value.type, .data = {0}};
-    ps_value_type base = ps_value_get_base(&value);
+    ps_value new_value = {.allocated = false, .type = old_value.type, .data = {0}};
+    ps_error error = is_inc ? ps_function_succ(interpreter, &old_value, &new_value)
+                            : ps_function_pred(interpreter, &old_value, &new_value);
+    if (error != PS_ERROR_NONE)
+        return ps_interpreter_return_false(interpreter, error);
 
-    switch (base)
-    {
-    case PS_TYPE_CHAR:
-    case PS_TYPE_INTEGER:
-    case PS_TYPE_UNSIGNED:
-        ps_error error = is_inc ? ps_function_succ(interpreter, &value, &new_value)
-                                : ps_function_pred(interpreter, &value, &new_value);
-        if (error != PS_ERROR_NONE)
-            return ps_interpreter_return_false(interpreter, error);
-        break;
-    default:
-        return ps_interpreter_return_false(interpreter, PS_ERROR_UNEXPECTED_TYPE);
-    }
-
-    if (!ps_interpreter_copy_value(interpreter, &new_value, &value))
+    if (!ps_interpreter_copy_value(interpreter, &new_value, &old_value))
         return false;
 
-    if (!ps_interpreter_set_variable_value(interpreter, variable, &value))
+    if (!ps_interpreter_set_variable_value(interpreter, variable, &old_value))
         return false;
 
     return true;

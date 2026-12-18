@@ -486,12 +486,15 @@ static void test_ps_function_ord(void)
 
 static void test_ps_function_pred(void)
 {
+    // Integer
     ps_value value = integer_value(10);
     ps_value result = {0};
     CHECK(ps_function_pred(interpreter, &value, &result) == PS_ERROR_NONE);
     CHECK(result.type == &ps_system_integer && result.data.i == 9);
+    // Unsigned
     value = unsigned_value(0);
     CHECK(ps_function_pred(interpreter, &value, &result) == PS_ERROR_OUT_OF_RANGE);
+    // Boolean
     value = boolean_value(true);
     CHECK(ps_function_pred(interpreter, &value, &result) == PS_ERROR_NONE);
     CHECK(result.type == &ps_system_boolean && !result.data.b);
@@ -499,16 +502,18 @@ static void test_ps_function_pred(void)
 
 static void test_ps_function_succ(void)
 {
+    // Integer
     ps_value value = integer_value(-1);
     ps_value result = {0};
     CHECK(ps_function_succ(interpreter, &value, &result) == PS_ERROR_NONE);
     CHECK(result.type == &ps_system_integer && result.data.i == 0);
     value = integer_value(PS_INTEGER_MAX);
     CHECK(ps_function_succ(interpreter, &value, &result) == PS_ERROR_OUT_OF_RANGE);
+    // Boolean
     value = boolean_value(false);
     CHECK(ps_function_succ(interpreter, &value, &result) == PS_ERROR_NONE);
     CHECK(result.type == &ps_system_boolean && result.data.b);
-
+    // Enum
     ps_type_definition enum_type_def = {.type = PS_TYPE_ENUM, .base = PS_TYPE_UNSIGNED};
     enum_type_def.def.e.count = 3;
     ps_value enum_type_value = {.type = &ps_system_type_def, .data.t = &enum_type_def};
@@ -617,7 +622,8 @@ static void test_ps_function_get_tick_count(void)
     CHECK(result.type == &ps_system_unsigned);
 }
 
-static void test_ps_procedure_change(bool (*procedure)(ps_interpreter *, const ps_ast_variable *), ps_integer expected)
+static void test_ps_procedure_change(bool (*procedure)(ps_interpreter *, const ps_ast_variable *), ps_value initial,
+                                     ps_value expected)
 {
     ps_symbol_table *symbols = ps_symbol_table_alloc(8, 4);
     CHECK(symbols != NULL);
@@ -632,7 +638,7 @@ static void test_ps_procedure_change(bool (*procedure)(ps_interpreter *, const p
         return;
     }
 
-    ps_value slot = {.type = &ps_system_integer, .data.h = 0};
+    ps_value slot = {.type = initial.type, .data.h = 0};
     ps_symbol *symbol = ps_symbol_alloc(PS_SYMBOL_KIND_VARIABLE, "VALUE", &slot);
     CHECK(symbol != NULL);
     if (symbol == NULL)
@@ -659,15 +665,17 @@ static void test_ps_procedure_change(bool (*procedure)(ps_interpreter *, const p
         goto cleanup;
     }
 
-    ps_value initial = integer_value(0);
     CHECK(ps_interpreter_set_variable_value(interpreter, variable, &initial));
     CHECK(procedure(interpreter, variable));
     CHECK(interpreter->error == PS_ERROR_NONE);
 
     ps_value result = {0};
     CHECK(ps_interpreter_get_variable_value(interpreter, variable, &result));
-    CHECK(result.type == &ps_system_integer);
-    CHECK(result.data.i == expected);
+    CHECK(result.type == expected.type);
+    if (expected.type == &ps_system_boolean)
+        CHECK(result.data.b == expected.data.b);
+    else
+        CHECK(result.data.i == expected.data.i);
 
     CHECK(ps_interpreter_exit_frame(interpreter));
     ps_ast_free_node((ps_ast_node *)variable);
@@ -677,9 +685,17 @@ cleanup:
     ps_symbol_table_free(symbols);
 }
 
-static void test_ps_procedure_dec(void) { test_ps_procedure_change(ps_procedure_dec, -1); }
+static void test_ps_procedure_dec(void)
+{
+    test_ps_procedure_change(ps_procedure_dec, integer_value(0), integer_value(-1));
+    test_ps_procedure_change(ps_procedure_dec, boolean_value(true), boolean_value(false));
+}
 
-static void test_ps_procedure_inc(void) { test_ps_procedure_change(ps_procedure_inc, 1); }
+static void test_ps_procedure_inc(void)
+{
+    test_ps_procedure_change(ps_procedure_inc, integer_value(0), integer_value(1));
+    test_ps_procedure_change(ps_procedure_inc, boolean_value(false), boolean_value(true));
+}
 
 static void test_ps_procedure_randomize(void)
 {
