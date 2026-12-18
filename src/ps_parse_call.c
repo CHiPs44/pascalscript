@@ -8,10 +8,12 @@
 #include <string.h>
 
 #include "ps_ast.h"
+#include "ps_array.h"
 #include "ps_compiler.h"
 #include "ps_executable.h"
 #include "ps_functions.h"
 #include "ps_parse.h"
+#include "ps_parse_assignment.h"
 #include "ps_parse_call.h"
 #include "ps_parse_executable.h"
 #include "ps_parse_expression.h"
@@ -334,6 +336,8 @@ static bool ps_parse_inc_or_dec(ps_compiler *compiler, ps_ast_block *block, ps_s
 {
     PARSE_BEGIN("EXECUTABLE", "INC_OR_DEC")
 
+    ps_ast_node *args[2] = {NULL, NULL};
+
     EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_LEFT_PARENTHESIS)
     READ_NEXT_TOKEN_OR_RETURN_FALSE
 
@@ -342,29 +346,56 @@ static bool ps_parse_inc_or_dec(ps_compiler *compiler, ps_ast_block *block, ps_s
     if (!ps_parse_variable_reference(compiler, block, &owner, &symbol))
         TRACE_ERROR("VARIABLE")
 
-    if (!ps_value_is_ordinal(symbol->value))
+    bool ordinal = ps_value_is_ordinal(symbol->value);
+    if (ps_value_get_type(symbol->value) == PS_TYPE_ARRAY)
+    {
+        ps_symbol *item_type = ps_array_get_item_type(symbol);
+        const ps_type_definition *item_type_def = ps_symbol_get_type_def(item_type);
+        ordinal = item_type_def != NULL && ps_type_definition_is_ordinal(item_type_def);
+    }
+    if (!ordinal)
     {
         ps_compiler_set_error_message(compiler, PS_ERROR_EXPECTED_ORDINAL, "Expected ordinal variable, got %s",
                                       ps_value_get_type_name(symbol->value));
         RETURN_ERROR(PS_ERROR_EXPECTED_ORDINAL)
     }
 
-    EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_RIGHT_PARENTHESIS)
-    READ_NEXT_TOKEN_OR_RETURN_FALSE
-
-    ps_ast_variable *variable = ps_ast_create_variable_simple(start_line, start_column, owner, PS_AST_LVALUE, symbol);
-    if (variable == NULL)
-        RETURN_ERROR(PS_ERROR_OUT_OF_MEMORY)
-    ps_ast_node *args[1] = {0};
-    args[0] = (ps_ast_node *)variable;
-    *call = ps_ast_create_call(start_line, start_column, PS_AST_PROCEDURE_CALL, executable, 1, args, NULL);
-    if (*call == NULL)
+    ps_ast_variable *variable = NULL;
+    if (ps_value_get_type(symbol->value) == PS_TYPE_ARRAY)
     {
-        ps_ast_free_node((ps_ast_node *)variable);
-        RETURN_ERROR(PS_ERROR_OUT_OF_MEMORY)
+        if (!ps_parse_array_lvalue(compiler, block, owner, symbol, &variable))
+            goto cleanup;
+    }
+    else
+    {
+        variable = ps_ast_create_variable_simple(start_line, start_column, owner, PS_AST_LVALUE, symbol);
+        if (variable == NULL)
+            RETURN_ERROR(PS_ERROR_OUT_OF_MEMORY)
     }
 
+    args[0] = (ps_ast_node *)variable;
+    uint16_t n_args = 1;
+    if (lexer->current_token.type == PS_TOKEN_COMMA)
+    {
+        READ_NEXT_TOKEN_OR_GOTO_CLEANUP
+        if (!ps_parse_expression(compiler, block, &args[1]))
+            goto cleanup;
+        n_args = 2;
+    }
+
+    EXPECT_TOKEN_OR_GOTO_CLEANUP(PS_TOKEN_RIGHT_PARENTHESIS)
+    READ_NEXT_TOKEN_OR_GOTO_CLEANUP
+
+    *call = ps_ast_create_call(start_line, start_column, PS_AST_PROCEDURE_CALL, executable, n_args, args, NULL);
+    if (*call == NULL)
+        GOTO_CLEANUP(PS_ERROR_OUT_OF_MEMORY)
+
     PARSE_END("OK")
+
+cleanup:
+    ps_ast_free_node(args[0]);
+    ps_ast_free_node(args[1]);
+    return false;
 }
 
 bool ps_parse_procedure_or_function_call(ps_compiler *compiler, ps_ast_block *block, ps_ast_call **call,
@@ -405,7 +436,7 @@ bool ps_parse_procedure_or_function_call(ps_compiler *compiler, ps_ast_block *bl
     }
     else if (executable == &ps_system_procedure_inc || executable == &ps_system_procedure_dec)
     {
-        // Inc or Dec have 0 argument
+        // Inc or Dec have 1 or 2 arguments
         if (!ps_parse_inc_or_dec(compiler, block, executable, call))
             TRACE_ERROR("INC_OR_DEC");
     }

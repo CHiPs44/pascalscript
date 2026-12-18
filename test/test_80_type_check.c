@@ -54,6 +54,9 @@ int main(void)
     char real_dec[] = "Program P; Var X: Real; Begin Dec(X); End.";
     char integer_inc[] = "Program P; Var X: Integer; Begin Inc(X); End.";
     char integer_dec[] = "Program P; Var X: Integer; Begin Dec(X); End.";
+    char integer_inc_with_count[] = "Program P; Var X: Integer; Begin Inc(X, 2); End.";
+    char array_inc[] = "Program P; Var A: Array[1..2] Of Integer; Begin Inc(A[1]); End.";
+    char array_inc_with_count[] = "Program P; Var A: Array[1..2] Of Integer; Begin Inc(A[1], 2); End.";
 
     bool passed = compile_source(system, string_heap, mismatched_start, false, PS_ERROR_TYPE_MISMATCH) &&
                   compile_source(system, string_heap, mismatched_finish, false, PS_ERROR_TYPE_MISMATCH) &&
@@ -63,7 +66,10 @@ int main(void)
                   compile_source(system, string_heap, real_inc, false, PS_ERROR_EXPECTED_ORDINAL) &&
                   compile_source(system, string_heap, real_dec, false, PS_ERROR_EXPECTED_ORDINAL) &&
                   compile_source(system, string_heap, integer_inc, true, PS_ERROR_NONE) &&
-                  compile_source(system, string_heap, integer_dec, true, PS_ERROR_NONE);
+                  compile_source(system, string_heap, integer_dec, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, integer_inc_with_count, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, array_inc, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, array_inc_with_count, true, PS_ERROR_NONE);
 
     ps_string_heap_free(string_heap);
     ps_system_free(system);

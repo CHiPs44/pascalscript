@@ -74,7 +74,7 @@ bool ps_execute_procedure_call_system(ps_interpreter *interpreter, const ps_ast_
         procedure_call->executable == &ps_system_procedure_dec)
     {
         PS_AST_DEBUG_EXECUTION(interpreter, PS_DEBUG_VERBOSE, "System procedure: INC or DEC");
-        if (procedure_call->n_args == 1)
+        if (procedure_call->n_args >= 1 && procedure_call->n_args <= 2)
         {
             const ps_ast_node *argument = procedure_call->args[0];
             if (argument == NULL || argument->group != PS_AST_GROUP_LVALUE || argument->kind != PS_AST_LVALUE)
@@ -82,17 +82,35 @@ bool ps_execute_procedure_call_system(ps_interpreter *interpreter, const ps_ast_
                                                         "%s argument must be a variable",
                                                         procedure_call->executable->name);
             const ps_ast_variable *variable = (const ps_ast_variable *)argument;
-            if (procedure_call->executable == &ps_system_procedure_inc)
-                return ps_procedure_inc(interpreter, variable);
-            else
-                return ps_procedure_dec(interpreter, variable);
+            ps_integer count = 1;
+            if (procedure_call->n_args == 2)
+            {
+                ps_ast_value count_value = {.value.allocated = false, .value.type = &ps_system_none, .value.data = {0}};
+                if (!ps_evaluate_expression(interpreter, procedure_call->args[1], &count_value))
+                    return false;
+                if (ps_value_get_base(&count_value.value) != PS_TYPE_INTEGER)
+                    return ps_interpreter_set_error_message(interpreter, PS_ERROR_UNEXPECTED_TYPE,
+                                                            "%s count must be an integer",
+                                                            procedure_call->executable->name);
+                count = count_value.value.data.i;
+            }
+
+            while (count != 0)
+            {
+                bool success = procedure_call->executable == &ps_system_procedure_inc
+                                       ? (count > 0 ? ps_procedure_inc(interpreter, variable)
+                                                    : ps_procedure_dec(interpreter, variable))
+                                       : (count > 0 ? ps_procedure_dec(interpreter, variable)
+                                                    : ps_procedure_inc(interpreter, variable));
+                if (!success)
+                    return false;
+                count += count > 0 ? -1 : 1;
+            }
+            return true;
         }
-        else if (procedure_call->n_args == 2)
-        {
-            return ps_interpreter_set_error_message(interpreter, PS_ERROR_NOT_IMPLEMENTED,
-                                                    "%s with 2 arguments not implemented yet",
-                                                    procedure_call->executable->name);
-        }
+        return ps_interpreter_set_error_message(interpreter, PS_ERROR_PARAMETER_COUNT_MISMATCH,
+                                                "%s expects 1 or 2 arguments, got %zu",
+                                                procedure_call->executable->name, procedure_call->n_args);
     }
 
     // ???

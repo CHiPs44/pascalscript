@@ -13,6 +13,7 @@ Var
   U: Unsigned;
   C: Char;
   E: Enum;
+  A: Array[1..2] Of Integer;
 
 Begin
   WriteLn('Integer');
@@ -55,4 +56,8 @@ Begin
   Dec(E);
   WriteLn('3. E     = ', E);
   If E<>Two Then WriteLn('FAILED!');
+  A[1] := 40;
+  Inc(A[1]);
+  Inc(A[1], 2);
+  If A[1]<>43 Then WriteLn('FAILED!');
 End.

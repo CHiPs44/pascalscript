@@ -15,6 +15,9 @@ extern "C"
 {
 #endif
 
+    bool ps_parse_array_lvalue(ps_compiler *compiler, ps_ast_block *block, ps_ast_block *owner, ps_symbol *variable,
+                               ps_ast_variable **lvalue);
+
     bool ps_parse_assignment(ps_compiler *compiler, ps_ast_block *block, ps_ast_assignment **assignment_ptr,
                              ps_ast_block *owner, ps_symbol *variable);
 

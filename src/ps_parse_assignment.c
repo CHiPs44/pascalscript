@@ -19,8 +19,8 @@
 #include "ps_symbol.h"
 #include "ps_type_definition.h"
 
-static bool ps_parse_array_lvalue(ps_compiler *compiler, ps_ast_block *block, ps_ast_block *owner, ps_symbol *variable,
-                                  ps_ast_variable **lvalue)
+bool ps_parse_array_lvalue(ps_compiler *compiler, ps_ast_block *block, ps_ast_block *owner, ps_symbol *variable,
+                           ps_ast_variable **lvalue)
 {
     PARSE_BEGIN("ASSIGNMENT", "ARRAY")
 
