@@ -342,6 +342,13 @@ static bool ps_parse_inc_or_dec(ps_compiler *compiler, ps_ast_block *block, ps_s
     if (!ps_parse_variable_reference(compiler, block, &owner, &symbol))
         TRACE_ERROR("VARIABLE")
 
+    if (!ps_value_is_ordinal(symbol->value))
+    {
+        ps_compiler_set_error_message(compiler, PS_ERROR_EXPECTED_ORDINAL, "Expected ordinal variable, got %s",
+                                      ps_value_get_type_name(symbol->value));
+        RETURN_ERROR(PS_ERROR_EXPECTED_ORDINAL)
+    }
+
     EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_RIGHT_PARENTHESIS)
     READ_NEXT_TOKEN_OR_RETURN_FALSE
 

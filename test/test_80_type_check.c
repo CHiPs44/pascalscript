@@ -50,12 +50,20 @@ int main(void)
     char matching_integer[] = "Program P; Var I: Integer; Begin For I := 1 To 3 Do ; End.";
     char matching_subrange[] = "Program P; Type S = 1..3; Var I: S; Begin For I := 1 To 3 Do ; End.";
     char matching_unsigned_conversion[] = "Program P; Var U: Unsigned; Begin For U := 0 To 3 Do ; End.";
+    char real_inc[] = "Program P; Var X: Real; Begin Inc(X); End.";
+    char real_dec[] = "Program P; Var X: Real; Begin Dec(X); End.";
+    char integer_inc[] = "Program P; Var X: Integer; Begin Inc(X); End.";
+    char integer_dec[] = "Program P; Var X: Integer; Begin Dec(X); End.";
 
     bool passed = compile_source(system, string_heap, mismatched_start, false, PS_ERROR_TYPE_MISMATCH) &&
                   compile_source(system, string_heap, mismatched_finish, false, PS_ERROR_TYPE_MISMATCH) &&
                   compile_source(system, string_heap, matching_integer, true, PS_ERROR_NONE) &&
                   compile_source(system, string_heap, matching_subrange, true, PS_ERROR_NONE) &&
-                  compile_source(system, string_heap, matching_unsigned_conversion, true, PS_ERROR_NONE);
+                  compile_source(system, string_heap, matching_unsigned_conversion, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, real_inc, false, PS_ERROR_EXPECTED_ORDINAL) &&
+                  compile_source(system, string_heap, real_dec, false, PS_ERROR_EXPECTED_ORDINAL) &&
+                  compile_source(system, string_heap, integer_inc, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, integer_dec, true, PS_ERROR_NONE);
 
     ps_string_heap_free(string_heap);
     ps_system_free(system);
