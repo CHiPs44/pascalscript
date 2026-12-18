@@ -26,9 +26,9 @@ Begin
   WriteLn('Unsigned');
   U := 42;
   WriteLn('1. U     = ', U);
-  Inc(I);
+  Inc(U);
   WriteLn('2. U + 1 = ', U);
-  Dec(I);
+  Dec(U);
   WriteLn('3. U     = ', U);
   If U<>42 Then WriteLn('FAILED!');
   WriteLn('Char');
