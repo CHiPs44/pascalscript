@@ -356,7 +356,7 @@ static ps_error ps_function_succ_ceb(const ps_interpreter *interpreter, const ps
         break;
     case PS_TYPE_ENUM:
         // succ(max) => error / succ(u) => u + 1
-        if (interpreter->range_check && value->data.u > (value->type->value->data.t->def.e.count))
+        if (interpreter->range_check && value->data.u >= value->type->value->data.t->def.e.count - 1)
             return PS_ERROR_OUT_OF_RANGE;
         result->data.u = value->data.u + 1;
         break;

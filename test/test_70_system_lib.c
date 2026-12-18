@@ -13,6 +13,7 @@
 #include "ps_frame_stack.h"
 #include "ps_functions.h"
 #include "ps_procedures.h"
+#include "ps_symbol.h"
 #include "ps_string.h"
 #include "ps_string_heap.h"
 #include "ps_system.h"
@@ -507,6 +508,16 @@ static void test_ps_function_succ(void)
     value = boolean_value(false);
     CHECK(ps_function_succ(interpreter, &value, &result) == PS_ERROR_NONE);
     CHECK(result.type == &ps_system_boolean && result.data.b);
+
+    ps_type_definition enum_type_def = {.type = PS_TYPE_ENUM, .base = PS_TYPE_UNSIGNED};
+    enum_type_def.def.e.count = 3;
+    ps_value enum_type_value = {.type = &ps_system_type_def, .data.t = &enum_type_def};
+    ps_symbol enum_type = {.kind = PS_SYMBOL_KIND_TYPE_DEFINITION, .value = &enum_type_value};
+    value = (ps_value){.type = &enum_type, .data.u = 1};
+    CHECK(ps_function_succ(interpreter, &value, &result) == PS_ERROR_NONE);
+    CHECK(result.type == &enum_type && result.data.u == 2);
+    value.data.u = 2;
+    CHECK(ps_function_succ(interpreter, &value, &result) == PS_ERROR_OUT_OF_RANGE);
 }
 
 static void test_ps_function_length(void)
