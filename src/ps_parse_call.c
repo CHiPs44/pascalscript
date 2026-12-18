@@ -352,7 +352,10 @@ static bool ps_parse_inc_or_dec(ps_compiler *compiler, ps_ast_block *block, ps_s
     args[0] = (ps_ast_node *)variable;
     *call = ps_ast_create_call(start_line, start_column, PS_AST_PROCEDURE_CALL, executable, 1, args, NULL);
     if (*call == NULL)
+    {
+        ps_ast_free_node((ps_ast_node *)variable);
         RETURN_ERROR(PS_ERROR_OUT_OF_MEMORY)
+    }
 
     PARSE_END("OK")
 }
