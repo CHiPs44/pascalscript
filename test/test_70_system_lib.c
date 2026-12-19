@@ -14,9 +14,9 @@
 #include "ps_frame_stack.h"
 #include "ps_functions.h"
 #include "ps_procedures.h"
-#include "ps_symbol.h"
 #include "ps_string.h"
 #include "ps_string_heap.h"
+#include "ps_symbol.h"
 #include "ps_system.h"
 #include "ps_type_definition.h"
 
@@ -892,21 +892,21 @@ cleanup:
     ps_ast_free_block(block);
 }
 
-static bool test_ps_procedure_delete_wrapper(ps_interpreter *interpreter, const ps_ast_variable *variable)
+static bool test_ps_procedure_delete_wrapper(ps_interpreter *interpreter2, const ps_ast_variable *variable)
 {
     ps_value index = integer_value(3);
     ps_value count = integer_value(2);
-    return ps_procedure_delete(interpreter, variable, &index, &count);
+    return ps_procedure_delete(interpreter2, variable, &index, &count);
 }
 
-static bool test_ps_procedure_insert_wrapper(ps_interpreter *interpreter, const ps_ast_variable *variable)
+static bool test_ps_procedure_insert_wrapper(ps_interpreter *interpreter2, const ps_ast_variable *variable)
 {
     ps_string *source = ps_string_create("XY");
     if (source == NULL)
         return false;
     ps_value source_value = {.allocated = false, .type = &ps_system_string, .data.s = source};
     ps_value index = integer_value(3);
-    bool success = ps_procedure_insert(interpreter, &source_value, variable, &index);
+    bool success = ps_procedure_insert(interpreter2, &source_value, variable, &index);
     ps_string_free(source);
     return success;
 }

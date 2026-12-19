@@ -71,6 +71,7 @@ ps_ast_node *ps_ast_free_node(ps_ast_node *node)
 
     if (node == NULL)
         return NULL;
+
     switch (node->kind)
     {
     case PS_AST_KIND_UNKNOWN:
@@ -113,101 +114,90 @@ ps_ast_node *ps_ast_free_node(ps_ast_node *node)
     return NULL;
 }
 
-/**
- * Checks if two types are compatible.
- *  - Same type => OK
- *  - Integer <=> Unsigned => OK
- *  - Integer | Unsigned
- *  -
- */
-bool ps_ast_check_type_compatibility(const ps_type_definition *left, const ps_type_definition *right)
+static inline ps_symbol *ps_ast_function_call_get_argument_type(const ps_ast_call *function_call)
 {
-    assert(left != NULL && right != NULL);
+    return ps_ast_node_get_type(function_call->args[0]);
+}
 
-    // Exact same type?
-    if (left->type == right->type)
-        return true;
+static inline ps_symbol *ps_ast_function_call_get_high_low_type(const ps_ast_call *function_call)
+{
+    const ps_ast_variable *argument = (const ps_ast_variable *)function_call->args[0];
+    if (argument == NULL || argument->kind != PS_AST_RVALUE || argument->variable == NULL)
+        return NULL;
 
-    // ps_value_type left_base = ps_value_get_base(left);
-    // ps_value_type right_base = ps_value_get_base(right);
-    // if (left_base == right_base)
-    //     return true;
+    const ps_type_definition *type_def = ps_symbol_get_type_def(argument->variable);
+    ps_symbol *type = argument->variable;
+    if (type_def == NULL)
+        return NULL;
 
-    return false;
+    if (type_def->type == PS_TYPE_ARRAY)
+    {
+        if (type_def->def.a.dimensions < 1)
+            return NULL;
+        type = type_def->def.a.subranges[0];
+        type_def = ps_symbol_get_type_def(type);
+        if (type_def == NULL)
+            return NULL;
+    }
+
+    if (type_def->type == PS_TYPE_SUBRANGE)
+    {
+        switch (type_def->base)
+        {
+        case PS_TYPE_CHAR:
+            return &ps_system_char;
+        case PS_TYPE_INTEGER:
+            return &ps_system_integer;
+        case PS_TYPE_UNSIGNED:
+            return &ps_system_unsigned;
+        default:
+            break;
+        }
+    }
+
+    return type;
+}
+
+static inline ps_symbol *ps_ast_function_call_get_system_type(const ps_ast_call *function_call)
+{
+    ps_symbol *function = function_call->executable;
+
+    if (function->value->data.x->return_type != NULL)
+        return function->value->data.x->return_type;
+
+    if (function == &ps_system_function_random)
+        return function_call->n_args > 0 ? &ps_system_unsigned : &ps_system_real;
+
+    if (function == &ps_system_function_abs || function == &ps_system_function_even ||
+        function == &ps_system_function_odd || function == &ps_system_function_succ ||
+        function == &ps_system_function_pred)
+        return ps_ast_function_call_get_argument_type(function_call);
+
+    if (function == &ps_system_function_high || function == &ps_system_function_low)
+        return ps_ast_function_call_get_high_low_type(function_call);
+
+    return NULL;
+}
+
+static inline ps_symbol *ps_ast_function_call_get_user_type(const ps_symbol *function)
+{
+    if (function == NULL || function->value == NULL || function->value->data.x == NULL ||
+        function->value->data.x->block == NULL || function->value->data.x->block->signature == NULL ||
+        function->value->data.x->block->signature->result_type == NULL)
+        return NULL;
+
+    return function->value->data.x->block->signature->result_type;
 }
 
 static inline ps_symbol *ps_ast_function_call_get_type(const ps_ast_call *function_call)
 {
     assert(function_call != NULL);
 
-    ps_symbol *function = function_call->executable;
-
+    const ps_symbol *function = function_call->executable;
     if (function->system)
-    {
-        // Use pre-defined return type
-        if (function->value->data.x->return_type != NULL)
-            return function->value->data.x->return_type;
-        // Random returns real if no argument is provided
-        if (function == &ps_system_function_random)
-        {
-            if (function_call->n_args > 0)
-                return &ps_system_unsigned;
-            else
-                return &ps_system_real;
-        }
-        // Other system functions with specific return types: Abs, Even, Odd, Succ, Pred
-        if (function == &ps_system_function_abs || function == &ps_system_function_even ||
-            function == &ps_system_function_odd || function == &ps_system_function_succ ||
-            function == &ps_system_function_pred)
-        {
-            ps_symbol *parameter_type = ps_ast_node_get_type(function_call->args[0]);
-            return parameter_type;
-        }
-        // High, Low
-        if (function == &ps_system_function_high || function == &ps_system_function_low)
-        {
-            const ps_ast_variable *argument = (const ps_ast_variable *)function_call->args[0];
-            if (argument == NULL || argument->kind != PS_AST_RVALUE || argument->variable == NULL)
-                return NULL;
-            const ps_type_definition *type_def = ps_symbol_get_type_def(argument->variable);
-            ps_symbol *type = argument->variable;
-            if (type_def == NULL)
-                return NULL;
-            if (type_def->type == PS_TYPE_ARRAY)
-            {
-                if (type_def->def.a.dimensions < 1)
-                    return NULL;
-                type = type_def->def.a.subranges[0];
-                type_def = ps_symbol_get_type_def(type);
-                if (type_def == NULL)
-                    return NULL;
-            }
-            if (type_def->type == PS_TYPE_SUBRANGE)
-            {
-                switch (type_def->base)
-                {
-                case PS_TYPE_CHAR:
-                    return &ps_system_char;
-                case PS_TYPE_INTEGER:
-                    return &ps_system_integer;
-                case PS_TYPE_UNSIGNED:
-                    return &ps_system_unsigned;
-                default:
-                    break;
-                }
-            }
-            return type;
-        }
-        return NULL;
-    }
-    else if (function != NULL && function->value != NULL && function->value->data.x != NULL &&
-             function->value->data.x->block != NULL && function->value->data.x->block->signature != NULL &&
-             function->value->data.x->block->signature->result_type != NULL)
-    {
-        return function->value->data.x->block->signature->result_type;
-    }
+        return ps_ast_function_call_get_system_type(function_call);
 
-    return NULL;
+    return ps_ast_function_call_get_user_type(function);
 }
 
 /**
@@ -722,6 +712,34 @@ static bool ps_ast_binary_operation_is_mixed_integer_unsigned(ps_value_type left
            (left_base == PS_TYPE_INTEGER && right_base == PS_TYPE_UNSIGNED);
 }
 
+static ps_symbol *ps_ast_binary_operation_get_result_type_real_operation(ps_operator_binary operator,
+                                                                         ps_value_type left_base,
+                                                                         ps_value_type right_base)
+{
+    if (!ps_ast_binary_operation_is_real_operation(operator))
+        return NULL;
+
+    return left_base == PS_TYPE_REAL || right_base == PS_TYPE_REAL ? &ps_system_real : NULL;
+}
+
+static ps_symbol *ps_ast_binary_operation_get_result_type_shift_mod(ps_operator_binary operator,
+                                                                    ps_value_type left_base, ps_value_type right_base)
+{
+    if (operator == PS_OP_SHL || operator == PS_OP_SHR)
+    {
+        if (left_base == PS_TYPE_UNSIGNED && right_base == PS_TYPE_INTEGER)
+            return &ps_system_unsigned;
+        if (left_base == PS_TYPE_INTEGER && right_base == PS_TYPE_UNSIGNED)
+            return &ps_system_integer;
+        return NULL;
+    }
+
+    if (operator == PS_OP_MOD && ps_ast_binary_operation_is_mixed_integer_unsigned(left_base, right_base))
+        return left_base == PS_TYPE_UNSIGNED ? &ps_system_unsigned : &ps_system_integer;
+
+    return NULL;
+}
+
 /**
  * Get result type of binary operation
  * @see doc/type-rules.md
@@ -750,22 +768,13 @@ ps_symbol *ps_ast_binary_operation_get_result_type(ps_operator_binary operator, 
     if (ps_ast_binary_operation_is_boolean_operation(operator, left_base, right_base))
         return &ps_system_boolean;
 
-    if (ps_ast_binary_operation_is_real_operation(operator) &&
-        (left_base == PS_TYPE_REAL || right_base == PS_TYPE_REAL))
-        return &ps_system_real;
+    ps_symbol *result_type = ps_ast_binary_operation_get_result_type_real_operation(operator, left_base, right_base);
+    if (result_type != NULL)
+        return result_type;
 
-    if (operator == PS_OP_SHL || operator == PS_OP_SHR)
-    {
-        if (left_base == PS_TYPE_UNSIGNED && right_base == PS_TYPE_INTEGER)
-            return &ps_system_unsigned;
-        if (left_base == PS_TYPE_INTEGER && right_base == PS_TYPE_UNSIGNED)
-            return &ps_system_integer;
-        return NULL;
-    }
-
-    if (operator == PS_OP_MOD && ((left_base == PS_TYPE_INTEGER && right_base == PS_TYPE_UNSIGNED) ||
-                                  (left_base == PS_TYPE_UNSIGNED && right_base == PS_TYPE_INTEGER)))
-        return left_base == PS_TYPE_UNSIGNED ? &ps_system_unsigned : &ps_system_integer;
+    result_type = ps_ast_binary_operation_get_result_type_shift_mod(operator, left_base, right_base);
+    if (result_type != NULL)
+        return result_type;
 
     if (left_base == PS_TYPE_UNSIGNED && right_base == PS_TYPE_UNSIGNED)
         return operator == PS_OP_SUB ? &ps_system_integer : &ps_system_unsigned;
