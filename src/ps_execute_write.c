@@ -17,6 +17,7 @@
 #include "ps_procedures.h"
 #include "ps_string.h"
 #include "ps_system.h"
+#include "ps_type_definition.h"
 #include "ps_value.h"
 
 static bool ps_execute_procedure_write_or_writeln_or_writestr_without_arguments(ps_interpreter *interpreter,
@@ -30,13 +31,15 @@ static bool ps_execute_procedure_write_or_writeln_or_writestr_without_arguments(
 }
 
 static bool ps_execute_procedure_writestr_initialize(ps_interpreter *interpreter, const ps_ast_call *procedure_call,
-                                                     ps_string **buffer)
+                                                     ps_value *destination_value, ps_string **buffer)
 {
     const ps_ast_variable *variable_node = (ps_ast_variable *)procedure_call->args[0];
-    ps_value variable_value = {.allocated = false, .type = variable_node->variable->value->type, .data = {0}};
-    if (!ps_interpreter_get_variable_value(interpreter, variable_node, &variable_value))
-        return false;
-    *buffer = variable_value.data.s;
+    ps_string_len max = variable_node->variable->value->type->value->data.t->def.s.max;
+    *buffer = ps_string_alloc(max);
+    if (*buffer == NULL)
+        return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
+    destination_value->type = variable_node->variable->value->type;
+    destination_value->data.s = *buffer;
     (*buffer)->len = 0;
     memset((*buffer)->str, '\0', (*buffer)->max + 1);
     return true;
@@ -76,13 +79,27 @@ bool ps_execute_procedure_write_call(ps_interpreter *interpreter, const ps_ast_c
 
     bool is_writestr = procedure_call->executable == &ps_system_procedure_writestr;
     ps_string *buffer = NULL;
+    ps_value destination_value = {.allocated = false, .type = &ps_system_none, .data = {0}};
 
-    if (is_writestr && !ps_execute_procedure_writestr_initialize(interpreter, procedure_call, &buffer))
+    if (is_writestr &&
+        !ps_execute_procedure_writestr_initialize(interpreter, procedure_call, &destination_value, &buffer))
         return false;
 
     for (int i = is_writestr ? 1 : 0; i < procedure_call->n_args; i += 1)
     {
         if (!ps_execute_procedure_write_or_writeln_or_writestr_argument(interpreter, procedure_call, i, buffer))
+        {
+            if (is_writestr)
+                ps_string_free(destination_value.data.s);
+            return false;
+        }
+    }
+    if (is_writestr)
+    {
+        const ps_ast_variable *variable_node = (const ps_ast_variable *)procedure_call->args[0];
+        bool success = ps_interpreter_set_variable_value(interpreter, variable_node, &destination_value);
+        ps_string_free(destination_value.data.s);
+        if (!success)
             return false;
     }
     if (procedure_call->executable == &ps_system_procedure_writeln)

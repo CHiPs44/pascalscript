@@ -116,17 +116,19 @@ Begin
     Write('Insert(''XY'', ''', S1, ''', 3) = ', S2);
     WriteOkOrFailed(S2 = 'ABXYCDEFG');
 
+    s1 := 'Hello';
+    s2 := 'World';
     s3 := Concat(s1, ', ', s2, '!');
-    Write('s3 = Concat(s1, ", ", s2, "!") = ', s3);
+    Write('s3 = Concat(', s1, ', '', '', ''', s2, '''!'') = ''', s3, '''');
     WriteOkOrFailed(s3 = 'Hello, World!');
 
     s1 := Concat('Single');
     Write('s1 = Concat(''Single'') = ', s1);
     WriteOkOrFailed(s1 = 'Single');
 
-    s1 := Concat('', 'Empty', '');
+    s1 := Concat('', 'NotEmpty', '');
     Write('s1 = Concat(empty, Empty, empty) = ', s1);
-    WriteOkOrFailed(s1 = 'Empty');
+    WriteOkOrFailed(s1 = 'NotEmpty');
 
     C := 'A';
     s3 := Concat(C, 'B');
