@@ -713,6 +713,58 @@ static bool ps_parse_function_call_copy(ps_compiler *compiler, ps_ast_block *blo
     PARSE_END("OK")
 }
 
+static bool ps_parse_function_call_concat(ps_compiler *compiler, ps_ast_block *block, int *n_args,
+                                          ps_ast_node *args[PS_PARAMETERS_MAX])
+{
+    PARSE_BEGIN("FUNCTION_CALL", "CONCAT");
+    (void)start_line;
+    (void)start_column;
+
+    EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_LEFT_PARENTHESIS)
+    READ_NEXT_TOKEN_OR_RETURN_FALSE
+
+    if (lexer->current_token.type == PS_TOKEN_RIGHT_PARENTHESIS)
+    {
+        ps_compiler_set_message(compiler, "Concat expects at least 1 argument");
+        RETURN_ERROR(PS_ERROR_PARAMETER_COUNT_MISMATCH)
+    }
+
+    while (true)
+    {
+        if (*n_args >= PS_PARAMETERS_MAX)
+        {
+            ps_compiler_set_message(compiler, "Concat expects at most %u arguments", PS_PARAMETERS_MAX);
+            RETURN_ERROR(PS_ERROR_TOO_MANY_ARGUMENTS)
+        }
+
+        if (!ps_parse_expression(compiler, block, &args[*n_args]))
+            TRACE_ERROR("ARG")
+        ps_symbol *type = ps_ast_node_get_type(args[*n_args]);
+        ps_value value = {.allocated = false, .type = type, .data = {0}};
+        if (type == NULL || (!ps_value_is_char(&value) && !ps_value_is_string(&value)))
+        {
+            ps_compiler_set_message(compiler, "Concat: expected Char or String for argument #%d, got %s", *n_args + 1,
+                                    type == NULL ? "NULL!" : ps_value_get_type_name(&value));
+            RETURN_ERROR(PS_ERROR_EXPECTED_CHAR_OR_STRING)
+        }
+        (*n_args)++;
+
+        if (lexer->current_token.type == PS_TOKEN_RIGHT_PARENTHESIS)
+        {
+            READ_NEXT_TOKEN_OR_RETURN_FALSE
+            break;
+        }
+        if (lexer->current_token.type != PS_TOKEN_COMMA)
+        {
+            ps_compiler_set_message(compiler, "Concat: expected ',' or ')' after argument #%d", *n_args);
+            RETURN_ERROR(PS_ERROR_INVALID_PARAMETERS)
+        }
+        READ_NEXT_TOKEN_OR_RETURN_FALSE
+    }
+
+    PARSE_END("OK")
+}
+
 /**
  * Parse system function call:
  *      identifier [ '(' , expression | variable_reference [ ',' , expression | variable_reference ]* ')' ]
@@ -723,7 +775,7 @@ static bool ps_parse_function_call_system(ps_compiler *compiler, ps_ast_block *b
     PARSE_BEGIN("FUNCTION_CALL", "SYSTEM");
 
     int n_args = 0;
-    ps_ast_node *args[3] = {NULL, NULL, NULL};
+    ps_ast_node *args[PS_PARAMETERS_MAX] = {0};
     ps_symbol *symbol = NULL;
     ps_ast_variable *symbol_node = NULL;
     ps_ast_node *arg1 = NULL;
@@ -776,6 +828,11 @@ static bool ps_parse_function_call_system(ps_compiler *compiler, ps_ast_block *b
         args[1] = arg2;
         args[2] = arg3;
     }
+    else if (function == &ps_system_function_concat)
+    {
+        if (!ps_parse_function_call_concat(compiler, block, &n_args, args))
+            TRACE_ERROR("CONCAT")
+    }
     else
     {
         // all other functions have one "by value" argument for now
@@ -791,9 +848,9 @@ static bool ps_parse_function_call_system(ps_compiler *compiler, ps_ast_block *b
         args[0] = arg1;
     }
 
-    if (n_args < 0 || n_args > 3)
+    if (n_args < 0 || n_args > PS_PARAMETERS_MAX)
     {
-        ps_compiler_set_message(compiler, "System functions must have 0, 1, 2 or 3 arguments");
+        ps_compiler_set_message(compiler, "System functions must have at most %u arguments", PS_PARAMETERS_MAX);
         RETURN_ERROR(PS_ERROR_INVALID_PARAMETERS)
     }
 

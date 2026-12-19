@@ -63,6 +63,7 @@ static void test_ps_functions_init(void)
         return;
     CHECK(ps_functions_init(block));
     CHECK(ps_symbol_table_find(block->symbols, "ABS") == &ps_system_function_abs);
+    CHECK(ps_symbol_table_find(block->symbols, "CONCAT") == &ps_system_function_concat);
     CHECK(ps_symbol_table_find(block->symbols, "COPY") == &ps_system_function_copy);
     CHECK(ps_symbol_table_find(block->symbols, "GETTICKCOUNT") == &ps_system_function_get_tick_count);
     ps_ast_free_block(block);
@@ -543,6 +544,56 @@ static void test_ps_function_length(void)
     CHECK(ps_function_length(interpreter, &value, &result) == PS_ERROR_NONE);
     CHECK(result.data.u == 1);
     ps_string_free(text);
+}
+
+static void test_ps_function_concat(void)
+{
+    ps_string *first = ps_string_create("Hello");
+    ps_string *second = ps_string_create(", ");
+    ps_string *third = ps_string_create("World!");
+    CHECK(first != NULL && second != NULL && third != NULL);
+    if (first == NULL || second == NULL || third == NULL)
+    {
+        ps_string_free(first);
+        ps_string_free(second);
+        ps_string_free(third);
+        return;
+    }
+
+    ps_value values[3] = {
+            {.allocated = false, .type = &ps_system_string, .data.s = first},
+            {.allocated = false, .type = &ps_system_string, .data.s = second},
+            {.allocated = false, .type = &ps_system_string, .data.s = third},
+    };
+    const ps_value *arguments[3] = {&values[0], &values[1], &values[2]};
+    ps_value result = {.allocated = false, .type = &ps_system_none, .data = {0}};
+
+    CHECK(ps_function_concat(interpreter, arguments, 3, &result) == PS_ERROR_NONE);
+    CHECK(result.type == &ps_system_string);
+    CHECK(strcmp((char *)result.data.s->str, "Hello, World!") == 0);
+    ps_string_heap_release(string_heap, result.data.s);
+
+    const ps_value *single_argument[1] = {&values[0]};
+    CHECK(ps_function_concat(interpreter, single_argument, 1, &result) == PS_ERROR_NONE);
+    CHECK(strcmp((char *)result.data.s->str, "Hello") == 0);
+    ps_string_heap_release(string_heap, result.data.s);
+
+    ps_value character = char_value('!');
+    const ps_value *mixed_arguments[2] = {&character, &values[0]};
+    CHECK(ps_function_concat(interpreter, mixed_arguments, 2, &result) == PS_ERROR_NONE);
+    CHECK(strcmp((char *)result.data.s->str, "!Hello") == 0);
+    ps_string_heap_release(string_heap, result.data.s);
+
+    ps_value invalid = integer_value(42);
+    const ps_value *invalid_arguments[1] = {&invalid};
+    CHECK(ps_function_concat(interpreter, invalid_arguments, 1, &result) == PS_ERROR_EXPECTED_CHAR_OR_STRING);
+
+    CHECK(ps_function_concat(interpreter, NULL, 0, &result) == PS_ERROR_PARAMETER_COUNT_MISMATCH);
+    CHECK(ps_function_concat(interpreter, NULL, 17, &result) == PS_ERROR_TOO_MANY_ARGUMENTS);
+
+    ps_string_free(first);
+    ps_string_free(second);
+    ps_string_free(third);
 }
 
 static void test_ps_function_lowercase(void)
@@ -1064,6 +1115,7 @@ int main(void)
     RUN_TEST(test_ps_function_pred);
     RUN_TEST(test_ps_function_succ);
     RUN_TEST(test_ps_function_length);
+    RUN_TEST(test_ps_function_concat);
     RUN_TEST(test_ps_function_lowercase);
     RUN_TEST(test_ps_function_uppercase);
     RUN_TEST(test_ps_function_pos);

@@ -177,7 +177,7 @@ NB:
 | Memory / Heap     | Procedure | `Mark`       | TODO |                                                 |
 | Memory / Heap     | Procedure | `Release`    | TODO |                                                 |
 | Memory / Heap     | Variable  | `HeapPtr`    | TODO |                                                 |
-| Strings           | Function  | `Concat`     | TODO |                                                 |
+| Strings           | Function  | `Concat`     | Yes  |                                                 |
 | Strings           | Function  | `Copy`       | Yes  |                                                 |
 | Strings           | Function  | `Length`     | Yes? |                                                 |
 | Strings           | Function  | `Pos`        | Yes? |                                                 |

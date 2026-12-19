@@ -105,6 +105,7 @@ NB:
 
 | Definition                                                     | Use                                     |
 | -------------------------------------------------------------- | --------------------------------------- |
+| `Concat([S: Char \| String]+): String`                         | Concatenates strings in argument order  |
 | `Length(C: Char): Unsigned`                                    | Returns `1`                             |
 | `Length(S: String): Unsigned`                                  | Returns the number of characters in `S` |
 | `LowerCase(C: Char): Char`                                     | Returns lowercase of `C`                |
@@ -130,14 +131,13 @@ NB:
 | `High(Type \| Variable): Ordinal` | Highest value of a type or variable, or highest index of an array type or variable |
 | `Pred(X: Ordinal): Ordinal`       | Predecessor: value before `X`                                                      |
 | `Succ(X: Ordinal): Ordinal`       | Successor: value after `X`                                                         |
-| `Inc(Variable [ , Amount ])`      | Registered, but not implemented yet                                                |
-| `Dec(Variable [ , Amount ])`      | Registered, but not implemented yet                                                |
+| `Inc(Variable [ , Amount ])`      | Increments an ordinal variable by one or `Amount`                                  |
+| `Dec(Variable [ , Amount ])`      | Decrements an ordinal variable by one or `Amount`                                  |
 
 ## Implementation status
 
 The current engine registers the following runtime entries:
 
-- implemented: `Write`, `WriteLn`, `WriteStr`, `Read`, `ReadLn`, `ReadStr`, `Randomize`, `Random`, `GetTickCount`, all math functions listed above, `Chr`, `Ord`, `Low`, `High`, `Pred`, `Succ`, `Length`, `LowerCase`, `UpperCase`, `Copy`, `Delete`, `Insert`
-- registered but intentionally NOT implemented yet: `Inc`, `Dec`
+- implemented: `Write`, `WriteLn`, `WriteStr`, `Read`, `ReadLn`, `ReadStr`, `Randomize`, `Random`, `GetTickCount`, all math functions listed above, `Chr`, `Ord`, `Low`, `High`, `Pred`, `Succ`, `Concat`, `Length`, `LowerCase`, `UpperCase`, `Copy`, `Delete`, `Insert`, `Inc`, `Dec`
 
 This matches the runtime code in `src/ps_system.c`, `src/ps_procedures.c`, and `src/ps_functions.c`.

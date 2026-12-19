@@ -57,6 +57,8 @@ char *ps_executable_get_kind_name(ps_executable_kind kind)
         return "FUNC_2ARGS";
     case PS_EXECUTABLE_FUNC_3ARG_V:
         return "FUNC_3ARGS";
+    case PS_EXECUTABLE_FUNC_VARG_V:
+        return "FUNC_VARGS";
     case PS_EXECUTABLE_PROC_1ARG_V:
         return "PROC_1ARG";
     case PS_EXECUTABLE_PROC_1ARG_S:

@@ -57,6 +57,18 @@ int main(void)
     char integer_inc_with_count[] = "Program P; Var X: Integer; Begin Inc(X, 2); End.";
     char array_inc[] = "Program P; Var A: Array[1..2] Of Integer; Begin Inc(A[1]); End.";
     char array_inc_with_count[] = "Program P; Var A: Array[1..2] Of Integer; Begin Inc(A[1], 2); End.";
+    char concat_single[] = "Program P; Begin WriteLn(Concat('A')); End.";
+    char concat_multiple[] = "Program P; Begin WriteLn(Concat('A', 'B', 'C')); End.";
+    char concat_max[] =
+            "Program P; Begin "
+            "WriteLn(Concat('AA','BB','CC','DD','EE','FF','GG','HH','II','JJ','KK','LL','MM','NN','OO','PP')); "
+            "End.";
+    char concat_invalid[] = "Program P; Begin WriteLn(Concat(1)); End.";
+    char concat_zero[] = "Program P; Begin WriteLn(Concat()); End.";
+    char concat_too_many[] =
+            "Program P; Begin "
+            "WriteLn(Concat('AA','BB','CC','DD','EE','FF','GG','HH','II','JJ','KK','LL','MM','NN','OO','PP','QQ')); "
+            "End.";
 
     bool passed = compile_source(system, string_heap, mismatched_start, false, PS_ERROR_TYPE_MISMATCH) &&
                   compile_source(system, string_heap, mismatched_finish, false, PS_ERROR_TYPE_MISMATCH) &&
@@ -69,7 +81,13 @@ int main(void)
                   compile_source(system, string_heap, integer_dec, true, PS_ERROR_NONE) &&
                   compile_source(system, string_heap, integer_inc_with_count, true, PS_ERROR_NONE) &&
                   compile_source(system, string_heap, array_inc, true, PS_ERROR_NONE) &&
-                  compile_source(system, string_heap, array_inc_with_count, true, PS_ERROR_NONE);
+                  compile_source(system, string_heap, array_inc_with_count, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, concat_single, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, concat_multiple, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, concat_max, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, concat_invalid, false, PS_ERROR_EXPECTED_CHAR_OR_STRING) &&
+                  compile_source(system, string_heap, concat_zero, false, PS_ERROR_PARAMETER_COUNT_MISMATCH) &&
+                  compile_source(system, string_heap, concat_too_many, false, PS_ERROR_TOO_MANY_ARGUMENTS);
 
     ps_string_heap_free(string_heap);
     ps_system_free(system);

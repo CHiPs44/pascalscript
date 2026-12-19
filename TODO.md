@@ -2,12 +2,12 @@
 
 ## Work in progress
 
-- Documentation: README, STATUS, system library, and keyword status
+- Documentation: README
 - Console input coverage and bug fixes
 - Lexer and parser cleanup following the modular lexer split
 - **String**
   - Memory management handling with reference counting
-  - Perhaps handle "unlimited" strings and make classic Pascal usage transparent
+  - Handle 16-bits length strings and make classic Pascal usage transparent
 
 ## More advanced features
 

@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "ps_ast.h"
+#include "ps_config.h"
 #include "ps_executable.h"
 #include "ps_execute.h"
 #include "ps_execute_expression.h"
@@ -193,6 +194,27 @@ static bool ps_execute_function_call_system_get_tick_count(ps_interpreter *inter
     return true;
 }
 
+static bool ps_execute_function_call_system_concat(ps_interpreter *interpreter, const ps_ast_call *function_call,
+                                                   ps_ast_value *result)
+{
+    ps_ast_value arg_values[PS_PARAMETERS_MAX] = {0};
+    const ps_value *values[PS_PARAMETERS_MAX] = {0};
+
+    for (uint16_t i = 0; i < function_call->n_args; i++)
+    {
+        arg_values[i].group = PS_AST_EXPRESSION;
+        arg_values[i].kind = PS_AST_LITERAL_VALUE;
+        arg_values[i].value.allocated = false;
+        arg_values[i].value.type = &ps_system_none;
+        if (!ps_evaluate_expression(interpreter, function_call->args[i], &arg_values[i]))
+            return false;
+        values[i] = &arg_values[i].value;
+    }
+
+    ps_error error = ps_function_concat(interpreter, values, function_call->n_args, &result->value);
+    return PS_ERROR_NONE == error;
+}
+
 static bool ps_execute_function_call_system_2arg(ps_interpreter *interpreter, const ps_ast_call *function_call,
                                                  ps_ast_value *result)
 {
@@ -292,6 +314,10 @@ bool ps_execute_function_call_system(ps_interpreter *interpreter, const ps_ast_c
     assert(function_call->executable->system);
 
     PS_AST_DEBUG_EXECUTION(interpreter, PS_DEBUG_VERBOSE, "SYSTEM FUNCTION CALL %s", function_call->executable->name);
+
+    // Concat has a variable number of string arguments
+    if (function_call->executable == &ps_system_function_concat)
+        return ps_execute_function_call_system_concat(interpreter, function_call, result);
 
     // Random can have 0 or 1 argument
     if (function_call->executable == &ps_system_function_random)

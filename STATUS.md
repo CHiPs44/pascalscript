@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-11-22, the AST based interpreter is able to run Pascal programs with the following constructs.
+As of 2026-12-19, the AST based interpreter is able to run Pascal programs with the following constructs.
 
 [EBNF grammar](pascalscript.ebnf) is up to date, too.
 
@@ -14,7 +14,7 @@ As of 2026-11-22, the AST based interpreter is able to run Pascal programs with 
 ## Data types
 
 - `Integer`, `Unsigned`, `Real`, `Boolean`, `Char`
-- `String`: fixed-size buffers (max 255 chars, no garbage collection, a long running program will exhaust memory)
+- `String`: fixed-size buffers (max near 65,536 chars, no garbage collection, a long running program will exhaust memory)
 - `Array`: multi-dimensional arrays
 - `Type` definition for subranges & enumerations
 
@@ -59,7 +59,13 @@ To variable from an expression with `:=`.
 
 ## System constants, procedures & functions
 
-- see [System Library](doc/SYSTEM.md)
+Recently added:
+
+- `Inc` and `Dec` update an ordinal variable by one or by an optional amount.
+- `Copy`, `Delete`, and `Insert` operate on strings.
+- `Concat` accepts one or more `Char` or `String` values and returns their concatenated `String`.
+
+See [System Library](doc/SYSTEM.md) for the complete runtime list.
 
 ## User defined procedures and functions
 

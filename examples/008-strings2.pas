@@ -44,6 +44,7 @@ Begin
     Write('s3 = s1 + s2 + ! = ', s3);
     WriteOkOrFailed(s3 = 'Hello, World!');
 
+    s1 := 'Hello';
     s4 := '';
     For I := 1 to 10 do
         s4 := s4 + '-_';
@@ -114,4 +115,21 @@ Begin
     Insert('XY', S2, 3);
     Write('Insert(''XY'', ''', S1, ''', 3) = ', S2);
     WriteOkOrFailed(S2 = 'ABXYCDEFG');
+
+    s3 := Concat(s1, ', ', s2, '!');
+    Write('s3 = Concat(s1, ", ", s2, "!") = ', s3);
+    WriteOkOrFailed(s3 = 'Hello, World!');
+
+    s1 := Concat('Single');
+    Write('s1 = Concat(''Single'') = ', s1);
+    WriteOkOrFailed(s1 = 'Single');
+
+    s1 := Concat('', 'Empty', '');
+    Write('s1 = Concat(empty, Empty, empty) = ', s1);
+    WriteOkOrFailed(s1 = 'Empty');
+
+    C := 'A';
+    s3 := Concat(C, 'B');
+    Write('s3 = Concat(C, ''B'') = ', s3);
+    WriteOkOrFailed(s3 = 'AB');
 End.

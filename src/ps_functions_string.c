@@ -7,6 +7,7 @@
 #include <errno.h>
 
 #include "ps_char.h"
+#include "ps_config.h"
 #include "ps_functions.h"
 #include "ps_functions_internal.h"
 #include "ps_string.h"
@@ -17,6 +18,62 @@
 /******************************************************************************/
 /* STRINGS                                                                    */
 /******************************************************************************/
+
+ps_error ps_function_concat(ps_interpreter *interpreter, const ps_value *values[], uint16_t n_args, ps_value *result)
+{
+    if (n_args == 0)
+        return ps_function_return_error_with_message(interpreter, PS_ERROR_PARAMETER_COUNT_MISMATCH,
+                                                     "Concat expects at least 1 argument");
+    if (n_args > PS_PARAMETERS_MAX)
+        return ps_function_return_error_with_message(interpreter, PS_ERROR_TOO_MANY_ARGUMENTS,
+                                                     "Concat expects at most %u arguments", PS_PARAMETERS_MAX);
+
+    for (uint16_t i = 0; i < n_args; i++)
+    {
+        if (!ps_value_is_char(values[i]) && !ps_value_is_string(values[i]))
+        {
+            return ps_function_return_error_with_message(interpreter, PS_ERROR_EXPECTED_CHAR_OR_STRING,
+                                                         "Concat: Char or String expected for argument #%u, got %s",
+                                                         i + 1,
+                                                         ps_type_definition_get_name(values[i]->type->value->data.t));
+        }
+    }
+
+    ps_string *string = ps_string_create("");
+    if (string == NULL)
+        return PS_ERROR_OUT_OF_MEMORY;
+
+    for (uint16_t i = 0; i < n_args; i++)
+    {
+        ps_string *char_string = ps_value_is_char(values[i]) ? ps_string_create_char(values[i]->data.c) : NULL;
+        if (ps_value_is_char(values[i]) && char_string == NULL)
+        {
+            ps_string_free(string);
+            return PS_ERROR_OUT_OF_MEMORY;
+        }
+
+        ps_string *concat = ps_string_concat(string, ps_value_is_char(values[i]) ? char_string : values[i]->data.s);
+        ps_string_free(string);
+        ps_string_free(char_string);
+        if (concat == NULL)
+        {
+            if (errno == EINVAL)
+                return ps_function_return_error_with_message(interpreter, PS_ERROR_STRING_TOO_LONG,
+                                                             "Concat: Result exceeds maximum string length");
+            return PS_ERROR_OUT_OF_MEMORY;
+        }
+        string = concat;
+    }
+
+    result->data.s = ps_string_heap_add(interpreter->string_heap, string);
+    if (result->data.s == NULL)
+    {
+        ps_string_free(string);
+        return PS_ERROR_OUT_OF_MEMORY;
+    }
+    result->type = &ps_system_string;
+    return PS_ERROR_NONE;
+}
 
 ps_error ps_function_length(ps_interpreter *interpreter, const ps_value *value, ps_value *result)
 {
