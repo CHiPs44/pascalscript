@@ -5,6 +5,9 @@
 *)
 Program IncDec;
 
+Uses
+  FreePascalCompatibility32;
+
 Type
   Enum = (One, Two, Three);
 
@@ -39,9 +42,9 @@ Begin
   If C<>'A' Then WriteLn('FAILED!');
 
   WriteLn('Enum');
-  E := Two;     WriteLn('1. E     = ', E);
-  Inc(E);       WriteLn('2. E + 1 = ', E);
-  Dec(E);       WriteLn('3. E - 1 = ', E);
+  E := Two;     WriteLn('1. E     = ', Ord(E));
+  Inc(E);       WriteLn('2. E + 1 = ', Ord(E));
+  Dec(E);       WriteLn('3. E - 1 = ', Ord(E));
   If E<>Two Then WriteLn('FAILED!');
 
   WriteLn('Array');

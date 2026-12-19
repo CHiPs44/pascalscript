@@ -5,6 +5,9 @@
 *)
 Program Array1;
 
+Uses
+  FreePascalCompatibility32;
+
 Type
     NumberArray = Array['A'..'F'] Of Integer;
 
@@ -21,5 +24,5 @@ Begin
         N := N + 1;
     End;
     For C := 'A' To 'F' Do
-        WriteLn('''', C:2, ''' = ', Numbers[C]:3);
+        WriteLn('''', C, ''' = ', Numbers[C]:3);
 End.
