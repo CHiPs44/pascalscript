@@ -55,6 +55,8 @@ int main(void)
     char integer_inc[] = "Program P; Var X: Integer; Begin Inc(X); End.";
     char integer_dec[] = "Program P; Var X: Integer; Begin Dec(X); End.";
     char integer_inc_with_count[] = "Program P; Var X: Integer; Begin Inc(X, 2); End.";
+    char integer_inc_with_unsigned_count[] = "Program P; Var X: Integer; U: Unsigned; Begin Inc(X, U); End.";
+    char integer_inc_with_real_count[] = "Program P; Var X: Integer; Begin Inc(X, 1.0); End.";
     char array_inc[] = "Program P; Var A: Array[1..2] Of Integer; Begin Inc(A[1]); End.";
     char array_inc_with_count[] = "Program P; Var A: Array[1..2] Of Integer; Begin Inc(A[1], 2); End.";
     char concat_single[] = "Program P; Begin WriteLn(Concat('A')); End.";
@@ -80,6 +82,8 @@ int main(void)
                   compile_source(system, string_heap, integer_inc, true, PS_ERROR_NONE) &&
                   compile_source(system, string_heap, integer_dec, true, PS_ERROR_NONE) &&
                   compile_source(system, string_heap, integer_inc_with_count, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, integer_inc_with_unsigned_count, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, integer_inc_with_real_count, false, PS_ERROR_UNEXPECTED_TYPE) &&
                   compile_source(system, string_heap, array_inc, true, PS_ERROR_NONE) &&
                   compile_source(system, string_heap, array_inc_with_count, true, PS_ERROR_NONE) &&
                   compile_source(system, string_heap, concat_single, true, PS_ERROR_NONE) &&

@@ -380,6 +380,15 @@ static bool ps_parse_inc_or_dec(ps_compiler *compiler, ps_ast_block *block, ps_s
         READ_NEXT_TOKEN_OR_GOTO_CLEANUP
         if (!ps_parse_expression(compiler, block, &args[1]))
             goto cleanup;
+        const ps_symbol *amount_type = ps_ast_node_get_type(args[1]);
+        const ps_type_definition *amount_type_def = ps_symbol_get_type_def(amount_type);
+        if (amount_type_def == NULL ||
+            (amount_type_def->base != PS_TYPE_INTEGER && amount_type_def->base != PS_TYPE_UNSIGNED))
+        {
+            ps_compiler_set_error_message(compiler, PS_ERROR_UNEXPECTED_TYPE,
+                                          "Inc/Dec amount must be integer or unsigned");
+            RETURN_ERROR(PS_ERROR_UNEXPECTED_TYPE)
+        }
         n_args = 2;
     }
 

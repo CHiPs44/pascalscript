@@ -24,9 +24,9 @@
 /**********************************************************************************************************************/
 
 /* clang-format off */
-PS_SYSTEM_PROCEDURE(dec      , "DEC"      , PS_EXECUTABLE_PROC_1ARG_S      , .proc_1arg_s      , &ps_procedure_dec      )
+PS_SYSTEM_PROCEDURE(dec      , "DEC"      , PS_EXECUTABLE_PROC_2ARG_SV     , .proc_2arg_sv     , &ps_procedure_dec      )
 PS_SYSTEM_PROCEDURE(delete   , "DELETE"   , PS_EXECUTABLE_PROC_STRING_DELETE, .proc_string_delete, &ps_procedure_delete   )
-PS_SYSTEM_PROCEDURE(inc      , "INC"      , PS_EXECUTABLE_PROC_1ARG_S      , .proc_1arg_s      , &ps_procedure_inc      )
+PS_SYSTEM_PROCEDURE(inc      , "INC"      , PS_EXECUTABLE_PROC_2ARG_SV     , .proc_2arg_sv     , &ps_procedure_inc      )
 PS_SYSTEM_PROCEDURE(insert   , "INSERT"   , PS_EXECUTABLE_PROC_STRING_INSERT, .proc_string_insert, &ps_procedure_insert   )
 PS_SYSTEM_PROCEDURE(randomize, "RANDOMIZE", PS_EXECUTABLE_PROC_1ARG_V      , .proc_1arg_v      , &ps_procedure_randomize)
 PS_SYSTEM_PROCEDURE(read     , "READ"     , PS_EXECUTABLE_PROC_FILE_READ   , .proc_file_read   , &ps_procedure_read     )
@@ -59,7 +59,20 @@ error:
     return false;
 }
 
-static bool ps_procedure_inc_or_dec(ps_interpreter *interpreter, const ps_ast_variable *variable, bool is_inc)
+static ps_unsigned ps_procedure_amount_magnitude(const ps_value *amount, bool *is_positive)
+{
+    if (ps_value_get_base(amount) == PS_TYPE_UNSIGNED)
+    {
+        *is_positive = true;
+        return amount->data.u;
+    }
+
+    *is_positive = amount->data.i >= 0;
+    return amount->data.i >= 0 ? (ps_unsigned)amount->data.i : (ps_unsigned)(-(amount->data.i + 1)) + 1;
+}
+
+static bool ps_procedure_inc_or_dec(ps_interpreter *interpreter, const ps_ast_variable *variable, bool is_inc,
+                                    const ps_value *amount)
 {
     ps_value old_value = {0};
 
@@ -69,11 +82,121 @@ static bool ps_procedure_inc_or_dec(ps_interpreter *interpreter, const ps_ast_va
     if (!ps_value_is_ordinal(&old_value))
         return ps_interpreter_return_false(interpreter, PS_ERROR_UNEXPECTED_TYPE);
 
+    ps_value_type amount_base = amount == NULL ? PS_TYPE_UNKNOWN : ps_value_get_base(amount);
+    if (amount_base != PS_TYPE_INTEGER && amount_base != PS_TYPE_UNSIGNED)
+        return ps_interpreter_return_false(interpreter, PS_ERROR_UNEXPECTED_TYPE);
+
+    bool amount_is_positive = false;
+    ps_unsigned magnitude = ps_procedure_amount_magnitude(amount, &amount_is_positive);
+    if (magnitude == 0)
+        return true;
+
     ps_value new_value = {.allocated = false, .type = old_value.type, .data = {0}};
-    ps_error error = is_inc ? ps_function_succ(interpreter, &old_value, &new_value)
-                            : ps_function_pred(interpreter, &old_value, &new_value);
-    if (error != PS_ERROR_NONE)
-        return ps_interpreter_return_false(interpreter, error);
+    bool increment = is_inc ? amount_is_positive : !amount_is_positive;
+
+    switch (ps_value_get_base(&old_value))
+    {
+    case PS_TYPE_INTEGER:
+        if (increment)
+        {
+            if (interpreter->range_check &&
+                (magnitude > (ps_unsigned)PS_INTEGER_MAX || old_value.data.i > PS_INTEGER_MAX - (ps_integer)magnitude))
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            new_value.data.i = (ps_integer)((ps_unsigned)old_value.data.i + magnitude);
+        }
+        else
+        {
+            if (interpreter->range_check &&
+                (magnitude > (ps_unsigned)PS_INTEGER_MAX || old_value.data.i < PS_INTEGER_MIN + (ps_integer)magnitude))
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            new_value.data.i = (ps_integer)((ps_unsigned)old_value.data.i - magnitude);
+        }
+        break;
+
+    case PS_TYPE_UNSIGNED:
+        if (increment)
+        {
+            if (interpreter->range_check && magnitude > PS_UNSIGNED_MAX - old_value.data.u)
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            new_value.data.u = old_value.data.u + magnitude;
+        }
+        else
+        {
+            if (interpreter->range_check && old_value.data.u < magnitude)
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            new_value.data.u = old_value.data.u - magnitude;
+        }
+        break;
+
+    case PS_TYPE_CHAR:
+        if (increment)
+        {
+            if (interpreter->range_check && magnitude > (ps_unsigned)(PS_CHAR_MAX - old_value.data.c))
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            new_value.data.c = (ps_char)(old_value.data.c + magnitude);
+        }
+        else
+        {
+            if (interpreter->range_check && old_value.data.c < magnitude)
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            new_value.data.c = (ps_char)(old_value.data.c - magnitude);
+        }
+        break;
+
+    case PS_TYPE_ENUM:
+        if (increment)
+        {
+            if (interpreter->range_check && magnitude > PS_UNSIGNED_MAX - old_value.data.u)
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            if (interpreter->range_check && ps_value_get_type(&old_value) == PS_TYPE_ENUM &&
+                old_value.data.u + magnitude >= old_value.type->value->data.t->def.e.count)
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            new_value.data.u = old_value.data.u + magnitude;
+        }
+        else
+        {
+            if (interpreter->range_check && old_value.data.u < magnitude)
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            new_value.data.u = old_value.data.u - magnitude;
+        }
+        break;
+
+    case PS_TYPE_BOOLEAN:
+        if (interpreter->range_check &&
+            (magnitude > 1 || (increment && old_value.data.b) || (!increment && !old_value.data.b)))
+            return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+        new_value.data.b = increment;
+        break;
+
+    default:
+        return ps_interpreter_return_false(interpreter, PS_ERROR_UNEXPECTED_TYPE);
+    }
+
+    if (interpreter->range_check && ps_value_get_type(&old_value) == PS_TYPE_SUBRANGE)
+    {
+        const ps_type_definition *type_def = old_value.type->value->data.t;
+        switch (ps_value_get_base(&old_value))
+        {
+        case PS_TYPE_CHAR:
+            if (new_value.data.c < type_def->def.g.c.min || new_value.data.c > type_def->def.g.c.max)
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            break;
+        case PS_TYPE_INTEGER:
+            if (new_value.data.i < type_def->def.g.i.min || new_value.data.i > type_def->def.g.i.max)
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            break;
+        case PS_TYPE_UNSIGNED:
+            if (new_value.data.u < type_def->def.g.u.min || new_value.data.u > type_def->def.g.u.max)
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            break;
+        case PS_TYPE_ENUM:
+            if (new_value.data.u < type_def->def.g.e.min || new_value.data.u > type_def->def.g.e.max)
+                return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_RANGE);
+            break;
+        default:
+            break;
+        }
+    }
 
     if (!ps_interpreter_copy_value(interpreter, &new_value, &old_value))
         return false;
@@ -84,14 +207,14 @@ static bool ps_procedure_inc_or_dec(ps_interpreter *interpreter, const ps_ast_va
     return true;
 }
 
-bool ps_procedure_dec(ps_interpreter *interpreter, const ps_ast_variable *variable)
+bool ps_procedure_dec(ps_interpreter *interpreter, const ps_ast_variable *variable, const ps_value *amount)
 {
-    return ps_procedure_inc_or_dec(interpreter, variable, false);
+    return ps_procedure_inc_or_dec(interpreter, variable, false, amount);
 }
 
-bool ps_procedure_inc(ps_interpreter *interpreter, const ps_ast_variable *variable)
+bool ps_procedure_inc(ps_interpreter *interpreter, const ps_ast_variable *variable, const ps_value *amount)
 {
-    return ps_procedure_inc_or_dec(interpreter, variable, true);
+    return ps_procedure_inc_or_dec(interpreter, variable, true, amount);
 }
 
 static bool ps_procedure_string_index(const ps_value *value, ps_string_len *result)

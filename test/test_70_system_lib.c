@@ -710,8 +710,8 @@ static void test_ps_function_get_tick_count(void)
     CHECK(result.type == &ps_system_unsigned);
 }
 
-static void test_ps_procedure_change(bool (*procedure)(ps_interpreter *, const ps_ast_variable *), ps_value initial,
-                                     ps_value expected)
+static void test_ps_procedure_change(bool (*procedure)(ps_interpreter *, const ps_ast_variable *, const ps_value *),
+                                     ps_value initial, ps_value expected, ps_value amount, ps_error expected_error)
 {
     ps_symbol_table *symbols = ps_symbol_table_alloc(8, 4);
     CHECK(symbols != NULL);
@@ -754,8 +754,21 @@ static void test_ps_procedure_change(bool (*procedure)(ps_interpreter *, const p
     }
 
     CHECK(ps_interpreter_set_variable_value(interpreter, variable, &initial));
-    CHECK(procedure(interpreter, variable));
-    CHECK(interpreter->error == PS_ERROR_NONE);
+    interpreter->error = PS_ERROR_NONE;
+    bool success = procedure(interpreter, variable, &amount);
+    if (expected_error == PS_ERROR_NONE)
+    {
+        CHECK(success);
+        CHECK(interpreter->error == PS_ERROR_NONE);
+    }
+    else
+    {
+        CHECK(!success);
+        CHECK(interpreter->error == expected_error);
+        CHECK(ps_interpreter_exit_frame(interpreter));
+        ps_ast_free_node((ps_ast_node *)variable);
+        goto cleanup;
+    }
 
     ps_value result = {0};
     CHECK(ps_interpreter_get_variable_value(interpreter, variable, &result));
@@ -774,14 +787,32 @@ cleanup:
 
 static void test_ps_procedure_dec(void)
 {
-    test_ps_procedure_change(ps_procedure_dec, integer_value(0), integer_value(-1));
-    test_ps_procedure_change(ps_procedure_dec, boolean_value(true), boolean_value(false));
+    test_ps_procedure_change(ps_procedure_dec, integer_value(0), integer_value(-1), integer_value(1), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_dec, boolean_value(true), boolean_value(false), integer_value(1),
+                             PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_dec, integer_value(5), integer_value(2), integer_value(3), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_dec, integer_value(5), integer_value(7), integer_value(-2), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_dec, integer_value(5), integer_value(5), integer_value(0), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_dec, unsigned_value(5), unsigned_value(2), unsigned_value(3), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_dec, char_value('C'), char_value('A'), integer_value(2), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_dec, unsigned_value(0), unsigned_value(0), unsigned_value(1),
+                             PS_ERROR_OUT_OF_RANGE);
 }
 
 static void test_ps_procedure_inc(void)
 {
-    test_ps_procedure_change(ps_procedure_inc, integer_value(0), integer_value(1));
-    test_ps_procedure_change(ps_procedure_inc, boolean_value(false), boolean_value(true));
+    test_ps_procedure_change(ps_procedure_inc, integer_value(0), integer_value(1), integer_value(1), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_inc, boolean_value(false), boolean_value(true), integer_value(1),
+                             PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_inc, integer_value(5), integer_value(8), unsigned_value(3), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_inc, integer_value(5), integer_value(3), integer_value(-2), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_inc, integer_value(5), integer_value(5), unsigned_value(0), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_inc, unsigned_value(5), unsigned_value(8), unsigned_value(3), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_inc, char_value('A'), char_value('C'), integer_value(2), PS_ERROR_NONE);
+    test_ps_procedure_change(ps_procedure_inc, integer_value(PS_INTEGER_MAX), integer_value(0), integer_value(1),
+                             PS_ERROR_OUT_OF_RANGE);
+    test_ps_procedure_change(ps_procedure_inc, char_value('A'), char_value(0), integer_value(-66),
+                             PS_ERROR_OUT_OF_RANGE);
 }
 
 static void test_ps_procedure_string_change(bool (*procedure)(ps_interpreter *, const ps_ast_variable *),

@@ -31,10 +31,10 @@ extern "C"
     typedef ps_error (*ps_function_1arg_s        )(ps_interpreter *i, ps_symbol *s, ps_value *r);
     typedef ps_error (*ps_function_2arg_v        )(ps_interpreter *i, const ps_value *a, const ps_value *b, ps_value *r);
     typedef ps_error (*ps_function_3arg_v        )(ps_interpreter *i, const ps_value *a, const ps_value *b, const ps_value *c, ps_value *r);
-    typedef ps_error (*ps_function_varg_v        )(ps_interpreter *i, const ps_value *values[], uint16_t n_args,
-                                                   ps_value *r);
+    typedef ps_error (*ps_function_varg_v        )(ps_interpreter *i, const ps_value *values[], uint16_t n_args, ps_value *r);
     typedef bool     (*ps_procedure_1arg_v       )(ps_interpreter *i, const ps_value *val);
     typedef bool     (*ps_procedure_1arg_s       )(ps_interpreter *i, const ps_ast_variable *var);
+    typedef bool     (*ps_procedure_2arg_sv      )(ps_interpreter *i, const ps_ast_variable *var, const ps_value *val);
     typedef bool     (*ps_procedure_file_read    )(ps_interpreter *i, FILE *f, ps_value *s);
     typedef bool     (*ps_procedure_file_write   )(ps_interpreter *i, FILE *f, const ps_value *v, int16_t w, int16_t p);
     typedef bool     (*ps_procedure_string_read  )(ps_interpreter *i, ps_string *s, ps_value *v);
@@ -53,6 +53,7 @@ extern "C"
         PS_EXECUTABLE_FUNC_VARG_V,
         PS_EXECUTABLE_PROC_1ARG_V,
         PS_EXECUTABLE_PROC_1ARG_S,
+        PS_EXECUTABLE_PROC_2ARG_SV,
         PS_EXECUTABLE_PROC_FILE_READ,
         PS_EXECUTABLE_PROC_FILE_WRITE,
         PS_EXECUTABLE_PROC_STRING_READ,
@@ -82,13 +83,14 @@ extern "C"
             ps_function_varg_v         func_varg_v;        /** @brief Pointer to system function  with variadic value arguments   */
             ps_procedure_1arg_v        proc_1arg_v;        /** @brief Pointer to system procedure with 1 value argument           */
             ps_procedure_1arg_s        proc_1arg_s;        /** @brief Pointer to system procedure with 1 byref argument           */
+            ps_procedure_2arg_sv       proc_2arg_sv;       /** @brief Pointer to system procedure with 1 byref + 1 value argument */
             ps_procedure_file_read     proc_file_read;     /** @brief Pointer to "read    (file  , variable)" system procedure    */
             ps_procedure_file_write    proc_file_write;    /** @brief Pointer to "write   (file  , value)"    system procedure    */
             ps_procedure_string_read   proc_string_read;   /** @brief Pointer to "readstr (string, variable)" system procedure    */
             ps_procedure_string_write  proc_string_write;  /** @brief Pointer to "writestr(string, value)"    system procedure    */
             ps_procedure_string_delete proc_string_delete; /** @brief Pointer to "delete(string, index, count)" system procedure  */
             ps_procedure_string_insert proc_string_insert; /** @brief Pointer to "insert(source, string, index)" system procedure */
-            ps_ast_block           *block;                 /** @brief AST block of user defined function or procedure             */
+            ps_ast_block              *block;              /** @brief AST block of user defined function or procedure             */
         };
         // clang-format on
     } ps_executable;

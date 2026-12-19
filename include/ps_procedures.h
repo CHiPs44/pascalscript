@@ -35,10 +35,10 @@ extern "C"
 
     /* clang-format off */
 
-    /** @brief Execute system procedure Dec(Variable) */
-    bool ps_procedure_dec      (ps_interpreter *interpreter, const ps_ast_variable *variable                                      );
-    /** @brief Execute system procedure Inc(Variable) */
-    bool ps_procedure_inc      (ps_interpreter *interpreter, const ps_ast_variable *variable                                      );
+    /** @brief Execute system procedure Dec(Variable, Amount) */
+    bool ps_procedure_dec      (ps_interpreter *interpreter, const ps_ast_variable *variable, const ps_value *amount);
+    /** @brief Execute system procedure Inc(Variable, Amount) */
+    bool ps_procedure_inc      (ps_interpreter *interpreter, const ps_ast_variable *variable, const ps_value *amount);
 
     /** @brief Execute system procedure Delete(Var String, Index, Count) */
     bool ps_procedure_delete   (ps_interpreter *interpreter, const ps_ast_variable *variable, const ps_value *index,

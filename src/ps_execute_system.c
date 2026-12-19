@@ -83,31 +83,24 @@ bool ps_execute_procedure_call_system(ps_interpreter *interpreter, const ps_ast_
                                                         "%s argument must be a variable",
                                                         procedure_call->executable->name);
             const ps_ast_variable *variable = (const ps_ast_variable *)argument;
-            ps_integer count = 1;
+            ps_value amount = {.allocated = false, .type = &ps_system_integer, .data.i = 1};
             if (procedure_call->n_args == 2)
             {
-                ps_ast_value count_value = {.value.allocated = false, .value.type = &ps_system_none, .value.data = {0}};
-                if (!ps_evaluate_expression(interpreter, procedure_call->args[1], &count_value))
+                ps_ast_value amount_value = {
+                        .value.allocated = false, .value.type = &ps_system_none, .value.data = {0}};
+                if (!ps_evaluate_expression(interpreter, procedure_call->args[1], &amount_value))
                     return false;
-                if (ps_value_get_base(&count_value.value) != PS_TYPE_INTEGER)
+                ps_value_type amount_base = ps_value_get_base(&amount_value.value);
+                if (amount_base != PS_TYPE_INTEGER && amount_base != PS_TYPE_UNSIGNED)
                     return ps_interpreter_set_error_message(interpreter, PS_ERROR_UNEXPECTED_TYPE,
-                                                            "%s count must be an integer",
+                                                            "%s amount must be an integer or unsigned",
                                                             procedure_call->executable->name);
-                count = count_value.value.data.i;
+                amount = amount_value.value;
             }
 
-            while (count != 0)
-            {
-                bool success = procedure_call->executable == &ps_system_procedure_inc
-                                       ? (count > 0 ? ps_procedure_inc(interpreter, variable)
-                                                    : ps_procedure_dec(interpreter, variable))
-                                       : (count > 0 ? ps_procedure_dec(interpreter, variable)
-                                                    : ps_procedure_inc(interpreter, variable));
-                if (!success)
-                    return false;
-                count += count > 0 ? -1 : 1;
-            }
-            return true;
+            return procedure_call->executable == &ps_system_procedure_inc
+                           ? ps_procedure_inc(interpreter, variable, &amount)
+                           : ps_procedure_dec(interpreter, variable, &amount);
         }
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_PARAMETER_COUNT_MISMATCH,
                                                 "%s expects 1 or 2 arguments, got %zu",
