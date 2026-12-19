@@ -55,6 +55,8 @@ char *ps_executable_get_kind_name(ps_executable_kind kind)
         return "FUNC_1ARG_S";
     case PS_EXECUTABLE_FUNC_2ARG_V:
         return "FUNC_2ARGS";
+    case PS_EXECUTABLE_FUNC_3ARG_V:
+        return "FUNC_3ARGS";
     case PS_EXECUTABLE_PROC_1ARG_V:
         return "PROC_1ARG";
     case PS_EXECUTABLE_PROC_1ARG_S:
@@ -63,6 +65,10 @@ char *ps_executable_get_kind_name(ps_executable_kind kind)
         return "FILE_WRITE";
     case PS_EXECUTABLE_PROC_FILE_READ:
         return "FILE_READ";
+    case PS_EXECUTABLE_PROC_STRING_DELETE:
+        return "STRING_DELETE";
+    case PS_EXECUTABLE_PROC_STRING_INSERT:
+        return "STRING_INSERT";
     case PS_EXECUTABLE_FUNC_USER:
         return "FUNCTION";
     case PS_EXECUTABLE_PROC_USER:

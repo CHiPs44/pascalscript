@@ -4,6 +4,8 @@
     SPDX-License-Identifier: LGPL-3.0-or-later
 */
 
+#include <errno.h>
+
 #include "ps_char.h"
 #include "ps_functions.h"
 #include "ps_functions_internal.h"
@@ -113,5 +115,65 @@ ps_error ps_function_pos(ps_interpreter *interpreter, const ps_value *needle, co
     result->data.u = (ps_unsigned)position;
     if (ps_value_is_char(needle))
         (void)ps_string_free(string_needle);
+    return PS_ERROR_NONE;
+}
+
+static bool ps_function_string_index(const ps_value *value, ps_string_len *result)
+{
+    switch (ps_value_get_base(value))
+    {
+    case PS_TYPE_INTEGER:
+        if (value->data.i < 0 || value->data.i > PS_STRING_MAX_LEN)
+            return false;
+        *result = (ps_string_len)value->data.i;
+        return true;
+    case PS_TYPE_UNSIGNED:
+        if (value->data.u > PS_STRING_MAX_LEN)
+            return false;
+        *result = (ps_string_len)value->data.u;
+        return true;
+    default:
+        return false;
+    }
+}
+
+ps_error ps_function_copy(ps_interpreter *interpreter, const ps_value *source, const ps_value *index,
+                          const ps_value *count, ps_value *result)
+{
+    if (!ps_value_is_string(source))
+    {
+        return ps_function_return_error_with_message(interpreter, PS_ERROR_EXPECTED_STRING,
+                                                     "Copy: String expected, got %s",
+                                                     ps_type_definition_get_name(source->type->value->data.t));
+    }
+
+    ps_string_len start = 0;
+    ps_string_len length = 0;
+    if (!ps_function_string_index(index, &start) || !ps_function_string_index(count, &length) || start < 1)
+    {
+        return ps_function_return_error_with_message(interpreter, PS_ERROR_OUT_OF_RANGE,
+                                                     "Copy: Index and Count must be valid string lengths");
+    }
+
+    ps_string *string = NULL;
+    if (length == 0)
+        string = ps_string_create("");
+    else
+        string = ps_string_copy(source->data.s, start, length);
+    if (string == NULL)
+    {
+        if (errno == EINVAL)
+            return ps_function_return_error_with_message(interpreter, PS_ERROR_OUT_OF_RANGE,
+                                                         "Copy: Index and Count are out of range");
+        return PS_ERROR_OUT_OF_MEMORY;
+    }
+
+    result->data.s = ps_string_heap_add(interpreter->string_heap, string);
+    if (result->data.s == NULL)
+    {
+        ps_string_free(string);
+        return PS_ERROR_OUT_OF_MEMORY;
+    }
+    result->type = &ps_system_string;
     return PS_ERROR_NONE;
 }

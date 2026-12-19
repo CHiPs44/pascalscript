@@ -63,6 +63,7 @@ static void test_ps_functions_init(void)
         return;
     CHECK(ps_functions_init(block));
     CHECK(ps_symbol_table_find(block->symbols, "ABS") == &ps_system_function_abs);
+    CHECK(ps_symbol_table_find(block->symbols, "COPY") == &ps_system_function_copy);
     CHECK(ps_symbol_table_find(block->symbols, "GETTICKCOUNT") == &ps_system_function_get_tick_count);
     ps_ast_free_block(block);
 }
@@ -189,6 +190,8 @@ static void test_ps_procedures_init(void)
     if (block == NULL)
         return;
     CHECK(ps_procedures_init(block));
+    CHECK(ps_symbol_table_find(block->symbols, "DELETE") == &ps_system_procedure_delete);
+    CHECK(ps_symbol_table_find(block->symbols, "INSERT") == &ps_system_procedure_insert);
     CHECK(ps_symbol_table_find(block->symbols, "WRITELN") == &ps_system_procedure_writeln);
     ps_ast_free_block(block);
 }
@@ -616,6 +619,39 @@ static void test_ps_function_pos(void)
     ps_string_free(string_haystack);
 }
 
+static void test_ps_function_copy(void)
+{
+    ps_string *source = ps_string_create("Hello");
+    CHECK(source != NULL);
+    if (source == NULL)
+        return;
+
+    ps_value source_value = {.allocated = false, .type = &ps_system_string, .data.s = source};
+    ps_value index = integer_value(2);
+    ps_value count = integer_value(3);
+    ps_value result = {.allocated = false, .type = &ps_system_none, .data = {0}};
+
+    CHECK(ps_function_copy(interpreter, &source_value, &index, &count, &result) == PS_ERROR_NONE);
+    CHECK(result.type == &ps_system_string);
+    CHECK(strcmp((char *)result.data.s->str, "ell") == 0);
+    ps_string_heap_release(string_heap, result.data.s);
+
+    count = integer_value(0);
+    CHECK(ps_function_copy(interpreter, &source_value, &index, &count, &result) == PS_ERROR_NONE);
+    CHECK(result.data.s->len == 0);
+    ps_string_heap_release(string_heap, result.data.s);
+
+    ps_value invalid_source = real_value(42.0);
+    CHECK(ps_function_copy(interpreter, &invalid_source, &index, &count, &result) == PS_ERROR_EXPECTED_STRING);
+    index = real_value(2.0);
+    CHECK(ps_function_copy(interpreter, &source_value, &index, &count, &result) == PS_ERROR_OUT_OF_RANGE);
+    index = integer_value(0);
+    count = integer_value(1);
+    CHECK(ps_function_copy(interpreter, &source_value, &index, &count, &result) == PS_ERROR_OUT_OF_RANGE);
+
+    ps_string_free(source);
+}
+
 static void test_ps_function_get_tick_count(void)
 {
     ps_value result = {0};
@@ -683,7 +719,6 @@ static void test_ps_procedure_change(bool (*procedure)(ps_interpreter *, const p
 
 cleanup:
     ps_ast_free_block(block);
-    ps_symbol_table_free(symbols);
 }
 
 static void test_ps_procedure_dec(void)
@@ -696,6 +731,112 @@ static void test_ps_procedure_inc(void)
 {
     test_ps_procedure_change(ps_procedure_inc, integer_value(0), integer_value(1));
     test_ps_procedure_change(ps_procedure_inc, boolean_value(false), boolean_value(true));
+}
+
+static void test_ps_procedure_string_change(bool (*procedure)(ps_interpreter *, const ps_ast_variable *),
+                                            const char *initial, const char *expected)
+{
+    ps_symbol_table *symbols = ps_symbol_table_alloc(8, 4);
+    CHECK(symbols != NULL);
+    if (symbols == NULL)
+        return;
+
+    ps_ast_block *block = ps_ast_create_block(0, 0, NULL, PS_AST_PROCEDURE, "STRING_CHANGE", symbols);
+    CHECK(block != NULL);
+    if (block == NULL)
+    {
+        ps_symbol_table_free(symbols);
+        return;
+    }
+
+    ps_value slot = {.type = &ps_system_string, .data.h = 0};
+    ps_symbol *symbol = ps_symbol_alloc(PS_SYMBOL_KIND_VARIABLE, "VALUE", &slot);
+    CHECK(symbol != NULL);
+    if (symbol == NULL)
+        goto cleanup;
+
+    if (ps_symbol_table_add(block->symbols, symbol) != PS_ERROR_NONE)
+    {
+        CHECK(false);
+        ps_symbol_free(symbol);
+        goto cleanup;
+    }
+    block->n_vars = 1;
+
+    ps_ast_variable *variable = ps_ast_create_variable_simple(0, 0, block, PS_AST_LVALUE, symbol);
+    CHECK(variable != NULL);
+    if (variable == NULL)
+        goto cleanup;
+
+    bool entered = ps_interpreter_enter_frame(interpreter, block);
+    CHECK(entered);
+    if (!entered)
+    {
+        ps_ast_free_node((ps_ast_node *)variable);
+        goto cleanup;
+    }
+
+    ps_string *initial_string = ps_string_create(initial);
+    CHECK(initial_string != NULL);
+    if (initial_string == NULL)
+    {
+        ps_interpreter_exit_frame(interpreter);
+        ps_ast_free_node((ps_ast_node *)variable);
+        goto cleanup;
+    }
+    ps_string *heap_initial = ps_string_heap_add(string_heap, initial_string);
+    CHECK(heap_initial != NULL);
+    if (heap_initial == NULL)
+    {
+        ps_string_free(initial_string);
+        ps_interpreter_exit_frame(interpreter);
+        ps_ast_free_node((ps_ast_node *)variable);
+        goto cleanup;
+    }
+    ps_value initial_value = {.allocated = false, .type = &ps_system_string, .data.s = heap_initial};
+    CHECK(ps_interpreter_set_variable_value(interpreter, variable, &initial_value));
+    CHECK(procedure(interpreter, variable));
+
+    ps_value result = {0};
+    CHECK(ps_interpreter_get_variable_value(interpreter, variable, &result));
+    CHECK(result.type == &ps_system_string);
+    CHECK(strcmp((char *)result.data.s->str, expected) == 0);
+    ps_string_heap_release(string_heap, result.data.s);
+
+    CHECK(ps_interpreter_exit_frame(interpreter));
+    ps_ast_free_node((ps_ast_node *)variable);
+
+cleanup:
+    ps_ast_free_block(block);
+}
+
+static bool test_ps_procedure_delete_wrapper(ps_interpreter *interpreter, const ps_ast_variable *variable)
+{
+    ps_value index = integer_value(3);
+    ps_value count = integer_value(2);
+    return ps_procedure_delete(interpreter, variable, &index, &count);
+}
+
+static bool test_ps_procedure_insert_wrapper(ps_interpreter *interpreter, const ps_ast_variable *variable)
+{
+    ps_string *source = ps_string_create("XY");
+    if (source == NULL)
+        return false;
+    ps_value source_value = {.allocated = false, .type = &ps_system_string, .data.s = source};
+    ps_value index = integer_value(3);
+    bool success = ps_procedure_insert(interpreter, &source_value, variable, &index);
+    ps_string_free(source);
+    return success;
+}
+
+static void test_ps_procedure_delete(void)
+{
+    test_ps_procedure_string_change(test_ps_procedure_delete_wrapper, "ABCDEFG", "ABEFG");
+}
+
+static void test_ps_procedure_insert(void)
+{
+    test_ps_procedure_string_change(test_ps_procedure_insert_wrapper, "ABCDEFG", "ABXYCDEFG");
 }
 
 static void test_ps_execute_procedure_change_invalid_argument(void)
@@ -926,9 +1067,12 @@ int main(void)
     RUN_TEST(test_ps_function_lowercase);
     RUN_TEST(test_ps_function_uppercase);
     RUN_TEST(test_ps_function_pos);
+    RUN_TEST(test_ps_function_copy);
     RUN_TEST(test_ps_function_get_tick_count);
     RUN_TEST(test_ps_procedure_dec);
     RUN_TEST(test_ps_procedure_inc);
+    RUN_TEST(test_ps_procedure_delete);
+    RUN_TEST(test_ps_procedure_insert);
     RUN_TEST(test_ps_execute_procedure_change_invalid_argument);
     RUN_TEST(test_ps_procedure_randomize);
     RUN_TEST(test_ps_procedure_read);

@@ -660,6 +660,59 @@ static bool ps_parse_function_call_func2argv(ps_compiler *compiler, ps_symbol *f
     PARSE_END("OK")
 }
 
+static bool ps_parse_function_call_copy(ps_compiler *compiler, ps_ast_block *block, ps_ast_node **arg1,
+                                        ps_ast_node **arg2, ps_ast_node **arg3)
+{
+    PARSE_BEGIN("FUNCTION_CALL", "COPY");
+    (void)start_line;
+    (void)start_column;
+
+    EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_LEFT_PARENTHESIS)
+    READ_NEXT_TOKEN_OR_RETURN_FALSE
+
+    if (!ps_parse_expression(compiler, block, arg1))
+        TRACE_ERROR("ARG1")
+    ps_symbol *type1 = ps_ast_node_get_type(*arg1);
+    ps_value value1 = {.allocated = false, .type = type1, .data = {0}};
+    if (type1 == NULL || !ps_value_is_string(&value1))
+    {
+        ps_compiler_set_message(compiler, "%s: expected String for argument #1, got %s", "COPY",
+                                type1 == NULL ? "NULL!" : ps_value_get_type_name(&value1));
+        RETURN_ERROR(PS_ERROR_EXPECTED_STRING)
+    }
+
+    EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_COMMA)
+    READ_NEXT_TOKEN_OR_RETURN_FALSE
+    if (!ps_parse_expression(compiler, block, arg2))
+        TRACE_ERROR("ARG2")
+    ps_symbol *type2 = ps_ast_node_get_type(*arg2);
+    ps_value value2 = {.allocated = false, .type = type2, .data = {0}};
+    if (type2 == NULL || (!ps_value_is_integer(&value2) && !ps_value_is_unsigned(&value2)))
+    {
+        ps_compiler_set_message(compiler, "COPY: expected Integer or Unsigned for argument #2, got %s",
+                                type2 == NULL ? "NULL!" : ps_value_get_type_name(&value2));
+        RETURN_ERROR(PS_ERROR_EXPECTED_INTEGER)
+    }
+
+    EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_COMMA)
+    READ_NEXT_TOKEN_OR_RETURN_FALSE
+    if (!ps_parse_expression(compiler, block, arg3))
+        TRACE_ERROR("ARG3")
+    ps_symbol *type3 = ps_ast_node_get_type(*arg3);
+    ps_value value3 = {.allocated = false, .type = type3, .data = {0}};
+    if (type3 == NULL || (!ps_value_is_integer(&value3) && !ps_value_is_unsigned(&value3)))
+    {
+        ps_compiler_set_message(compiler, "COPY: expected Integer or Unsigned for argument #3, got %s",
+                                type3 == NULL ? "NULL!" : ps_value_get_type_name(&value3));
+        RETURN_ERROR(PS_ERROR_EXPECTED_INTEGER)
+    }
+
+    EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_RIGHT_PARENTHESIS)
+    READ_NEXT_TOKEN_OR_RETURN_FALSE
+
+    PARSE_END("OK")
+}
+
 /**
  * Parse system function call:
  *      identifier [ '(' , expression | variable_reference [ ',' , expression | variable_reference ]* ')' ]
@@ -670,7 +723,7 @@ static bool ps_parse_function_call_system(ps_compiler *compiler, ps_ast_block *b
     PARSE_BEGIN("FUNCTION_CALL", "SYSTEM");
 
     int n_args = 0;
-    ps_ast_node *args[2] = {NULL, NULL};
+    ps_ast_node *args[3] = {NULL, NULL, NULL};
     ps_symbol *symbol = NULL;
     ps_ast_variable *symbol_node = NULL;
     ps_ast_node *arg1 = NULL;
@@ -713,6 +766,16 @@ static bool ps_parse_function_call_system(ps_compiler *compiler, ps_ast_block *b
         args[0] = arg1;
         args[1] = arg2;
     }
+    else if (function == &ps_system_function_copy)
+    {
+        ps_ast_node *arg3 = NULL;
+        if (!ps_parse_function_call_copy(compiler, block, &arg1, &arg2, &arg3))
+            TRACE_ERROR("COPY")
+        n_args = 3;
+        args[0] = arg1;
+        args[1] = arg2;
+        args[2] = arg3;
+    }
     else
     {
         // all other functions have one "by value" argument for now
@@ -728,9 +791,9 @@ static bool ps_parse_function_call_system(ps_compiler *compiler, ps_ast_block *b
         args[0] = arg1;
     }
 
-    if (n_args < 0 || n_args > 2)
+    if (n_args < 0 || n_args > 3)
     {
-        ps_compiler_set_message(compiler, "System functions must have 0, 1 or 2 arguments");
+        ps_compiler_set_message(compiler, "System functions must have 0, 1, 2 or 3 arguments");
         RETURN_ERROR(PS_ERROR_INVALID_PARAMETERS)
     }
 

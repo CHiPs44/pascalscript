@@ -233,6 +233,7 @@ ps_string *ps_string_delete(ps_string *s, ps_string_len index, ps_string_len cou
     }
     memmove(&s->str[index - 1], &s->str[index - 1 + count], s->len - (index - 1 + count));
     s->len -= count;
+    s->str[s->len] = '\0';
 
     return s;
 }

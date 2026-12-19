@@ -103,14 +103,17 @@ NB:
 
 ## String
 
-| Definition                     | Use                                     |
-| ------------------------------ | --------------------------------------- |
-| `Length(C: Char): Unsigned`    | Returns `1`                             |
-| `Length(S: String): Unsigned`  | Returns the number of characters in `S` |
-| `LowerCase(C: Char): Char`     | Returns lowercase of `C`                |
-| `LowerCase(S: String): String` | Returns a lowercase copy of `S`         |
-| `UpperCase(C: Char): Char`     | Returns uppercase of `C`                |
-| `UpperCase(S: String): String` | Returns an uppercase copy of `S`        |
+| Definition                                                     | Use                                     |
+| -------------------------------------------------------------- | --------------------------------------- |
+| `Length(C: Char): Unsigned`                                    | Returns `1`                             |
+| `Length(S: String): Unsigned`                                  | Returns the number of characters in `S` |
+| `LowerCase(C: Char): Char`                                     | Returns lowercase of `C`                |
+| `LowerCase(S: String): String`                                 | Returns a lowercase copy of `S`         |
+| `UpperCase(C: Char): Char`                                     | Returns uppercase of `C`                |
+| `UpperCase(S: String): String`                                 | Returns an uppercase copy of `S`        |
+| `Copy(S: String; Index, Count: Integer \| Unsigned): String`   | Returns a substring of `S`              |
+| `Delete(Var S: String; Index, Count: Integer \| Unsigned)`     | Deletes characters from `S`             |
+| `Insert(W: String; Var S: String; Index: Integer \| Unsigned)` | Inserts `W` into `S`                    |
 
 ## Conversion
 
@@ -134,7 +137,7 @@ NB:
 
 The current engine registers the following runtime entries:
 
-- implemented: `Write`, `WriteLn`, `WriteStr`, `Read`, `ReadLn`, `ReadStr`, `Randomize`, `Random`, `GetTickCount`, all math functions listed above, `Chr`, `Ord`, `Low`, `High`, `Pred`, `Succ`, `Length`, `LowerCase`, `UpperCase`
+- implemented: `Write`, `WriteLn`, `WriteStr`, `Read`, `ReadLn`, `ReadStr`, `Randomize`, `Random`, `GetTickCount`, all math functions listed above, `Chr`, `Ord`, `Low`, `High`, `Pred`, `Succ`, `Length`, `LowerCase`, `UpperCase`, `Copy`, `Delete`, `Insert`
 - registered but intentionally NOT implemented yet: `Inc`, `Dec`
 
 This matches the runtime code in `src/ps_system.c`, `src/ps_procedures.c`, and `src/ps_functions.c`.

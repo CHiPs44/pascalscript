@@ -178,12 +178,12 @@ NB:
 | Memory / Heap     | Procedure | `Release`    | TODO |                                                 |
 | Memory / Heap     | Variable  | `HeapPtr`    | TODO |                                                 |
 | Strings           | Function  | `Concat`     | TODO |                                                 |
-| Strings           | Function  | `Copy`       | Yes? |                                                 |
+| Strings           | Function  | `Copy`       | Yes  |                                                 |
 | Strings           | Function  | `Length`     | Yes? |                                                 |
 | Strings           | Function  | `Pos`        | Yes? |                                                 |
 | Strings           | Function  | `UpCase`     | TODO |                                                 |
-| Strings           | Procedure | `Delete`     | Yes? |                                                 |
-| Strings           | Procedure | `Insert`     | TODO |                                                 |
+| Strings           | Procedure | `Delete`     | Yes  |                                                 |
+| Strings           | Procedure | `Insert`     | Yes  |                                                 |
 | Strings           | Procedure | `Str`        | TODO |                                                 |
 | Strings           | Procedure | `Val`        | TODO |                                                 |
 | System            | Function  | `Addr`       |  No  |                                                 |

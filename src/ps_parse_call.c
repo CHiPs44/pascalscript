@@ -398,6 +398,99 @@ cleanup:
     return false;
 }
 
+static bool ps_parse_string_lvalue(ps_compiler *compiler, ps_ast_block *block, ps_ast_node **argument)
+{
+    PARSE_BEGIN("EXECUTABLE", "STRING_LVALUE")
+
+    ps_ast_block *owner = NULL;
+    ps_symbol *symbol = NULL;
+    if (!ps_parse_variable_reference(compiler, block, &owner, &symbol))
+        TRACE_ERROR("VARIABLE")
+
+    bool is_string = ps_value_is_string(symbol->value);
+    if (ps_value_get_type(symbol->value) == PS_TYPE_ARRAY)
+    {
+        const ps_symbol *item_type = ps_array_get_item_type(symbol);
+        const ps_type_definition *item_type_def = ps_symbol_get_type_def(item_type);
+        is_string = item_type_def != NULL && item_type_def->base == PS_TYPE_STRING;
+    }
+    if (!is_string)
+    {
+        ps_compiler_set_error_message(compiler, PS_ERROR_EXPECTED_STRING, "Expected string variable, got %s",
+                                      ps_value_get_type_name(symbol->value));
+        RETURN_ERROR(PS_ERROR_EXPECTED_STRING)
+    }
+
+    ps_ast_variable *variable = NULL;
+    if (ps_value_get_type(symbol->value) == PS_TYPE_ARRAY)
+    {
+        if (!ps_parse_array_lvalue(compiler, block, owner, symbol, &variable))
+            TRACE_ERROR("ARRAY")
+    }
+    else
+    {
+        variable = ps_ast_create_variable_simple(start_line, start_column, owner, PS_AST_LVALUE, symbol);
+        if (variable == NULL)
+            RETURN_ERROR(PS_ERROR_OUT_OF_MEMORY)
+    }
+
+    *argument = (ps_ast_node *)variable;
+    PARSE_END("OK")
+}
+
+static bool ps_parse_delete_or_insert(ps_compiler *compiler, ps_ast_block *block, ps_symbol *executable,
+                                      ps_ast_call **call)
+{
+    PARSE_BEGIN("EXECUTABLE", "DELETE_OR_INSERT")
+
+    ps_ast_node *args[3] = {NULL, NULL, NULL};
+
+    EXPECT_TOKEN_OR_GOTO_CLEANUP(PS_TOKEN_LEFT_PARENTHESIS)
+    READ_NEXT_TOKEN_OR_GOTO_CLEANUP
+
+    if (executable == &ps_system_procedure_delete)
+    {
+        if (!ps_parse_string_lvalue(compiler, block, &args[0]))
+            goto cleanup;
+        EXPECT_TOKEN_OR_GOTO_CLEANUP(PS_TOKEN_COMMA)
+        READ_NEXT_TOKEN_OR_GOTO_CLEANUP
+        if (!ps_parse_expression(compiler, block, &args[1]))
+            goto cleanup;
+        EXPECT_TOKEN_OR_GOTO_CLEANUP(PS_TOKEN_COMMA)
+        READ_NEXT_TOKEN_OR_GOTO_CLEANUP
+        if (!ps_parse_expression(compiler, block, &args[2]))
+            goto cleanup;
+    }
+    else
+    {
+        if (!ps_parse_expression(compiler, block, &args[0]))
+            goto cleanup;
+        EXPECT_TOKEN_OR_GOTO_CLEANUP(PS_TOKEN_COMMA)
+        READ_NEXT_TOKEN_OR_GOTO_CLEANUP
+        if (!ps_parse_string_lvalue(compiler, block, &args[1]))
+            goto cleanup;
+        EXPECT_TOKEN_OR_GOTO_CLEANUP(PS_TOKEN_COMMA)
+        READ_NEXT_TOKEN_OR_GOTO_CLEANUP
+        if (!ps_parse_expression(compiler, block, &args[2]))
+            goto cleanup;
+    }
+
+    EXPECT_TOKEN_OR_GOTO_CLEANUP(PS_TOKEN_RIGHT_PARENTHESIS)
+    READ_NEXT_TOKEN_OR_GOTO_CLEANUP
+
+    *call = ps_ast_create_call(start_line, start_column, PS_AST_PROCEDURE_CALL, executable, 3, args, NULL);
+    if (*call == NULL)
+        GOTO_CLEANUP(PS_ERROR_OUT_OF_MEMORY)
+
+    PARSE_END("OK")
+
+cleanup:
+    ps_ast_free_node(args[0]);
+    ps_ast_free_node(args[1]);
+    ps_ast_free_node(args[2]);
+    return false;
+}
+
 bool ps_parse_procedure_or_function_call(ps_compiler *compiler, ps_ast_block *block, ps_ast_call **call,
                                          ps_symbol *executable)
 {
@@ -439,6 +532,11 @@ bool ps_parse_procedure_or_function_call(ps_compiler *compiler, ps_ast_block *bl
         // Inc or Dec have 1 or 2 arguments
         if (!ps_parse_inc_or_dec(compiler, block, executable, call))
             TRACE_ERROR("INC_OR_DEC");
+    }
+    else if (executable == &ps_system_procedure_delete || executable == &ps_system_procedure_insert)
+    {
+        if (!ps_parse_delete_or_insert(compiler, block, executable, call))
+            TRACE_ERROR("DELETE_OR_INSERT");
     }
     else if (executable->system)
     {

@@ -113,6 +113,41 @@ bool ps_execute_procedure_call_system(ps_interpreter *interpreter, const ps_ast_
                                                 procedure_call->executable->name, procedure_call->n_args);
     }
 
+    if (procedure_call->executable == &ps_system_procedure_delete ||
+        procedure_call->executable == &ps_system_procedure_insert)
+    {
+        if (procedure_call->n_args != 3)
+            return ps_interpreter_set_error_message(interpreter, PS_ERROR_PARAMETER_COUNT_MISMATCH,
+                                                    "%s expects 3 arguments, got %zu", procedure_call->executable->name,
+                                                    procedure_call->n_args);
+
+        ps_ast_value arg1 = {.value.allocated = false, .value.type = &ps_system_none, .value.data = {0}};
+        ps_ast_value arg2 = {.value.allocated = false, .value.type = &ps_system_none, .value.data = {0}};
+        ps_ast_value arg3 = {.value.allocated = false, .value.type = &ps_system_none, .value.data = {0}};
+
+        if (procedure_call->executable == &ps_system_procedure_delete)
+        {
+            const ps_ast_node *argument = procedure_call->args[0];
+            if (argument == NULL || argument->group != PS_AST_GROUP_LVALUE || argument->kind != PS_AST_LVALUE)
+                return ps_interpreter_set_error_message(interpreter, PS_ERROR_EXPECTED_VARIABLE,
+                                                        "Delete: String variable expected");
+            if (!ps_evaluate_expression(interpreter, procedure_call->args[1], &arg2) ||
+                !ps_evaluate_expression(interpreter, procedure_call->args[2], &arg3))
+                return false;
+            return ps_procedure_delete(interpreter, (const ps_ast_variable *)argument, &arg2.value, &arg3.value);
+        }
+
+        if (!ps_evaluate_expression(interpreter, procedure_call->args[0], &arg1))
+            return false;
+        const ps_ast_node *argument = procedure_call->args[1];
+        if (argument == NULL || argument->group != PS_AST_GROUP_LVALUE || argument->kind != PS_AST_LVALUE)
+            return ps_interpreter_set_error_message(interpreter, PS_ERROR_EXPECTED_VARIABLE,
+                                                    "Insert: String variable expected");
+        if (!ps_evaluate_expression(interpreter, procedure_call->args[2], &arg3))
+            return false;
+        return ps_procedure_insert(interpreter, &arg1.value, (const ps_ast_variable *)argument, &arg3.value);
+    }
+
     // ???
     return ps_interpreter_set_error_message(interpreter, PS_ERROR_NOT_IMPLEMENTED, "%s not implemented yet",
                                             procedure_call->executable->name);
@@ -192,6 +227,33 @@ static bool ps_execute_function_call_system_2arg(ps_interpreter *interpreter, co
     return PS_ERROR_NONE == error;
 }
 
+static bool ps_execute_function_call_system_3arg(ps_interpreter *interpreter, const ps_ast_call *function_call,
+                                                 ps_ast_value *result)
+{
+    assert(function_call != NULL);
+    assert(function_call->group == PS_AST_EXPRESSION);
+    assert(function_call->kind == PS_AST_FUNCTION_CALL);
+    assert(function_call->n_args == 3);
+    assert(function_call->executable == &ps_system_function_copy);
+
+    ps_ast_value arg1 = {.group = PS_AST_EXPRESSION,
+                         .kind = PS_AST_LITERAL_VALUE,
+                         .value = {.allocated = false, .type = &ps_system_none, .data = {0}}};
+    ps_ast_value arg2 = {.group = PS_AST_EXPRESSION,
+                         .kind = PS_AST_LITERAL_VALUE,
+                         .value = {.allocated = false, .type = &ps_system_none, .data = {0}}};
+    ps_ast_value arg3 = {.group = PS_AST_EXPRESSION,
+                         .kind = PS_AST_LITERAL_VALUE,
+                         .value = {.allocated = false, .type = &ps_system_none, .data = {0}}};
+    if (!ps_evaluate_expression(interpreter, function_call->args[0], &arg1) ||
+        !ps_evaluate_expression(interpreter, function_call->args[1], &arg2) ||
+        !ps_evaluate_expression(interpreter, function_call->args[2], &arg3))
+        return false;
+
+    ps_error error = ps_function_copy(interpreter, &arg1.value, &arg2.value, &arg3.value, &result->value);
+    return PS_ERROR_NONE == error;
+}
+
 static bool ps_execute_function_call_system_1arg(ps_interpreter *interpreter, const ps_ast_call *function_call,
                                                  ps_ast_value *result)
 {
@@ -243,6 +305,10 @@ bool ps_execute_function_call_system(ps_interpreter *interpreter, const ps_ast_c
     if (function_call->executable == &ps_system_function_power ||
         function_call->executable == &ps_system_function_logn || function_call->executable == &ps_system_function_pos)
         return ps_execute_function_call_system_2arg(interpreter, function_call, result);
+
+    // Copy has 3 arguments
+    if (function_call->executable == &ps_system_function_copy)
+        return ps_execute_function_call_system_3arg(interpreter, function_call, result);
 
     // All other system functions have 1 argument
     return ps_execute_function_call_system_1arg(interpreter, function_call, result);

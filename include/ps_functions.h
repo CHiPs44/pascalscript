@@ -51,6 +51,7 @@ extern "C"
     extern ps_symbol ps_system_function_succ;
 
     // String
+    extern ps_symbol ps_system_function_copy;
     extern ps_symbol ps_system_function_length;
     extern ps_symbol ps_system_function_lowercase;
     extern ps_symbol ps_system_function_pos;
@@ -163,6 +164,10 @@ extern "C"
 
     /** @brief UPPERCASE(STRING): STRING - Compute uppercase string */
     ps_error ps_function_uppercase(ps_interpreter *interpreter, const ps_value *value, ps_value *result);
+
+    /** @brief COPY(STRING, UNSIGNED, UNSIGNED): STRING - Get substring */
+    ps_error ps_function_copy(ps_interpreter *interpreter, const ps_value *source, const ps_value *index,
+                              const ps_value *count, ps_value *result);
 
     /** @brief POS(STRING|CHAR, STRING): UNSIGNED - Get position of STRING|CHAR in STRING */
     ps_error ps_function_pos(ps_interpreter *interpreter, const ps_value *needle, const ps_value *haystack,

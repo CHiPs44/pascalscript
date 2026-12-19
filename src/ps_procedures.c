@@ -4,6 +4,7 @@
     SPDX-License-Identifier: LGPL-3.0-or-later
 */
 
+#include <errno.h>
 #include <stdio.h>
 #include <time.h>
 
@@ -13,6 +14,8 @@
 #include "ps_functions.h"
 #include "ps_interpreter.h"
 #include "ps_procedures.h"
+#include "ps_string.h"
+#include "ps_string_heap.h"
 #include "ps_system.h"
 #include "ps_type_definition.h"
 
@@ -22,7 +25,9 @@
 
 /* clang-format off */
 PS_SYSTEM_PROCEDURE(dec      , "DEC"      , PS_EXECUTABLE_PROC_1ARG_S      , .proc_1arg_s      , &ps_procedure_dec      )
+PS_SYSTEM_PROCEDURE(delete   , "DELETE"   , PS_EXECUTABLE_PROC_STRING_DELETE, .proc_string_delete, &ps_procedure_delete   )
 PS_SYSTEM_PROCEDURE(inc      , "INC"      , PS_EXECUTABLE_PROC_1ARG_S      , .proc_1arg_s      , &ps_procedure_inc      )
+PS_SYSTEM_PROCEDURE(insert   , "INSERT"   , PS_EXECUTABLE_PROC_STRING_INSERT, .proc_string_insert, &ps_procedure_insert   )
 PS_SYSTEM_PROCEDURE(randomize, "RANDOMIZE", PS_EXECUTABLE_PROC_1ARG_V      , .proc_1arg_v      , &ps_procedure_randomize)
 PS_SYSTEM_PROCEDURE(read     , "READ"     , PS_EXECUTABLE_PROC_FILE_READ   , .proc_file_read   , &ps_procedure_read     )
 PS_SYSTEM_PROCEDURE(readln   , "READLN"   , PS_EXECUTABLE_PROC_FILE_READ   , .proc_file_read   , &ps_procedure_readln   )
@@ -37,7 +42,9 @@ bool ps_procedures_init(ps_ast_block *system)
     ps_error system_error = PS_ERROR_NONE;
 
     ADD_SYSTEM_SYMBOL(ps_system_procedure_dec)
+    ADD_SYSTEM_SYMBOL(ps_system_procedure_delete)
     ADD_SYSTEM_SYMBOL(ps_system_procedure_inc)
+    ADD_SYSTEM_SYMBOL(ps_system_procedure_insert)
     ADD_SYSTEM_SYMBOL(ps_system_procedure_randomize)
     ADD_SYSTEM_SYMBOL(ps_system_procedure_read)
     ADD_SYSTEM_SYMBOL(ps_system_procedure_readln)
@@ -85,6 +92,146 @@ bool ps_procedure_dec(ps_interpreter *interpreter, const ps_ast_variable *variab
 bool ps_procedure_inc(ps_interpreter *interpreter, const ps_ast_variable *variable)
 {
     return ps_procedure_inc_or_dec(interpreter, variable, true);
+}
+
+static bool ps_procedure_string_index(const ps_value *value, ps_string_len *result)
+{
+    switch (ps_value_get_base(value))
+    {
+    case PS_TYPE_INTEGER:
+        if (value->data.i < 0 || value->data.i > PS_STRING_MAX_LEN)
+            return false;
+        *result = (ps_string_len)value->data.i;
+        return true;
+    case PS_TYPE_UNSIGNED:
+        if (value->data.u > PS_STRING_MAX_LEN)
+            return false;
+        *result = (ps_string_len)value->data.u;
+        return true;
+    default:
+        return false;
+    }
+}
+
+static ps_string *ps_procedure_copy_string(const ps_string *source)
+{
+    ps_string *copy = ps_string_alloc(source->max);
+    if (copy == NULL)
+        return NULL;
+    if (ps_string_set(copy, source->len, (const char *)source->str) == NULL)
+    {
+        ps_string_free(copy);
+        return NULL;
+    }
+    return copy;
+}
+
+static bool ps_procedure_set_string(ps_interpreter *interpreter, const ps_ast_variable *variable, ps_string *string)
+{
+    ps_string *heap_string = ps_string_heap_add(interpreter->string_heap, string);
+    if (heap_string == NULL)
+    {
+        ps_string_free(string);
+        return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
+    }
+
+    ps_value value = {.allocated = false, .type = &ps_system_string, .data.s = heap_string};
+    if (!ps_interpreter_set_variable_value(interpreter, variable, &value))
+    {
+        ps_string_heap_release(interpreter->string_heap, heap_string);
+        return false;
+    }
+    ps_string_heap_release(interpreter->string_heap, heap_string);
+    return true;
+}
+
+bool ps_procedure_delete(ps_interpreter *interpreter, const ps_ast_variable *variable, const ps_value *index,
+                         const ps_value *count)
+{
+    ps_value target = {0};
+    if (!ps_interpreter_get_variable_value(interpreter, variable, &target))
+        return false;
+    if (!ps_value_is_string(&target))
+    {
+        return ps_interpreter_set_error_message(interpreter, PS_ERROR_EXPECTED_STRING,
+                                                "Delete: String variable expected");
+    }
+
+    ps_string_len start = 0;
+    ps_string_len length = 0;
+    if (!ps_procedure_string_index(index, &start) || !ps_procedure_string_index(count, &length))
+    {
+        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        return ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_RANGE,
+                                                "Delete: Index and Count must be valid string lengths");
+    }
+    if (length == 0)
+    {
+        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        return true;
+    }
+    if (start < 1 || start > target.data.s->len)
+    {
+        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        return ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_RANGE, "Delete: Index is out of range");
+    }
+
+    ps_string *string = ps_procedure_copy_string(target.data.s);
+    ps_string_heap_release(interpreter->string_heap, target.data.s);
+    if (string == NULL)
+        return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
+    ps_string_delete(string, start, length);
+    return ps_procedure_set_string(interpreter, variable, string);
+}
+
+bool ps_procedure_insert(ps_interpreter *interpreter, const ps_value *source, const ps_ast_variable *variable,
+                         const ps_value *index)
+{
+    if (!ps_value_is_string(source))
+    {
+        return ps_interpreter_set_error_message(interpreter, PS_ERROR_EXPECTED_STRING,
+                                                "Insert: Source must be a String");
+    }
+
+    ps_value target = {0};
+    if (!ps_interpreter_get_variable_value(interpreter, variable, &target))
+        return false;
+    if (!ps_value_is_string(&target))
+    {
+        return ps_interpreter_set_error_message(interpreter, PS_ERROR_EXPECTED_STRING,
+                                                "Insert: String variable expected");
+    }
+
+    ps_string_len position = 0;
+    if (!ps_procedure_string_index(index, &position))
+    {
+        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        return ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_RANGE,
+                                                "Insert: Index must be a valid string length");
+    }
+    if (position < 1 || position > target.data.s->len + 1)
+    {
+        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        return ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_RANGE, "Insert: Index is out of range");
+    }
+    if (source->data.s->len > target.data.s->max - target.data.s->len)
+    {
+        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        return ps_interpreter_set_error_message(interpreter, PS_ERROR_STRING_TOO_LONG,
+                                                "Insert: Result string is too long");
+    }
+
+    ps_string *string = ps_procedure_copy_string(target.data.s);
+    ps_string_heap_release(interpreter->string_heap, target.data.s);
+    if (string == NULL)
+        return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
+    if (ps_string_insert_string(string, source->data.s, position) == NULL)
+    {
+        ps_string_free(string);
+        return ps_interpreter_set_error_message(interpreter, PS_ERROR_INVALID_PARAMETERS,
+                                                "Insert: Cannot insert string");
+    }
+    return ps_procedure_set_string(interpreter, variable, string);
 }
 
 /**

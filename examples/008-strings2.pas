@@ -99,4 +99,19 @@ Begin
     I := Pos('ZZ', S2);
     Write('Pos(''ZZ'', ''', S2, ''') = ', I);
     WriteOkOrFailed(I = 0);
+
+    S1 := 'ABCDEFG';
+    S2 := Copy(S1, 3, 2);
+    Write('Copy(''', S1, ''', 3, 2) = ', S2);
+    WriteOkOrFailed(S2 = 'CD');
+
+    S2 := S1;
+    Delete(S2, 3, 2);
+    Write('Delete(''', S1, ''', 3, 2) = ', S2);
+    WriteOkOrFailed(S2 = 'ABEFG');
+
+    S2 := S1;
+    Insert('XY', S2, 3);
+    Write('Insert(''XY'', ''', S1, ''', 3) = ', S2);
+    WriteOkOrFailed(S2 = 'ABXYCDEFG');
 End.

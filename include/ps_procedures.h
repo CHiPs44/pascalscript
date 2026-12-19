@@ -22,7 +22,9 @@ extern "C"
     bool ps_procedures_init(ps_ast_block *system);
 
     extern ps_symbol ps_system_procedure_dec;
+    extern ps_symbol ps_system_procedure_delete;
     extern ps_symbol ps_system_procedure_inc;
+    extern ps_symbol ps_system_procedure_insert;
     extern ps_symbol ps_system_procedure_randomize;
     extern ps_symbol ps_system_procedure_read;
     extern ps_symbol ps_system_procedure_readln;
@@ -37,6 +39,13 @@ extern "C"
     bool ps_procedure_dec      (ps_interpreter *interpreter, const ps_ast_variable *variable                                      );
     /** @brief Execute system procedure Inc(Variable) */
     bool ps_procedure_inc      (ps_interpreter *interpreter, const ps_ast_variable *variable                                      );
+
+    /** @brief Execute system procedure Delete(Var String, Index, Count) */
+    bool ps_procedure_delete   (ps_interpreter *interpreter, const ps_ast_variable *variable, const ps_value *index,
+                                const ps_value *count);
+    /** @brief Execute system procedure Insert(Source, Var String, Index) */
+    bool ps_procedure_insert   (ps_interpreter *interpreter, const ps_value *source,
+                                const ps_ast_variable *variable, const ps_value *index);
 
     /** @brief Execute system procedure Randomize */
     bool ps_procedure_randomize(ps_interpreter *interpreter, const ps_value *value                                                );
