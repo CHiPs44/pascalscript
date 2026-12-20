@@ -7,8 +7,8 @@
 #include <assert.h>
 #include <string.h>
 
-#include "ps_ast.h"
 #include "ps_array.h"
+#include "ps_ast.h"
 #include "ps_compiler.h"
 #include "ps_executable.h"
 #include "ps_functions.h"
@@ -321,9 +321,14 @@ static bool ps_parse_randomize(ps_compiler *compiler, ps_ast_block *block, ps_as
         {
             if (!ps_parse_expression(compiler, block, &args[0]))
                 TRACE_ERROR("EXPRESSION")
+            const ps_symbol *type_symbol = ps_ast_node_get_type(args[0]);
+            const ps_type_definition *type_def = type_symbol->value->data.t;
+            if (type_symbol == NULL || !ps_type_definition_is_ordinal(type_def))
+                RETURN_ERROR(PS_ERROR_EXPECTED_ORDINAL)
             n_args = 1;
         }
         EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_RIGHT_PARENTHESIS)
+        READ_NEXT_TOKEN_OR_RETURN_FALSE
     }
 
     *call = ps_ast_create_call(start_line, start_column, PS_AST_PROCEDURE_CALL, &ps_system_procedure_randomize, n_args,
