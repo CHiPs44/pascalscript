@@ -5,6 +5,9 @@
 *)
 Program Array2;
 
+Uses
+  FreePascalCompatibility32;
+
 Type
     TIndex1 = 1..10;
     NumberArray = Array[1..10] Of Integer;
@@ -38,11 +41,11 @@ Begin
     IntToStr := S;
 End;
 
-function Pad(N: Integer, w: Integer): String;
+function Pad(N, W: Integer): String;
 Var S: String;
 Begin
     S := IntToStr(N);
-    while Length(S) < w do
+    while Length(S) < W do
     Begin
         S := '0' + S;
     End;

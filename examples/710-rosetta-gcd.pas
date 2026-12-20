@@ -2,11 +2,14 @@
 
 Program RosettaGreatestCommonDivisor;
 
+Uses
+  FreePascalCompatibility32;
+
 Const
     Trace = True;
 
 Function RecursiveGCD(U, V: Integer): Integer;
-Var 
+Var
     T: Integer;
 Begin
     If Trace Then WriteLn('R1. GCD(', U, ', ', V, ') = ?');
@@ -25,7 +28,7 @@ Begin
 End;
 
 Function IterativeGCD(U, V: Integer): Integer;
-Var 
+Var
     T: Integer;
 Begin
     If Trace Then WriteLn('I1. GCD(', U, ', ', V, ') = ?');
@@ -39,7 +42,7 @@ Begin
     Result := Abs(U);
 End;
 
-Var 
+Var
     U, V, R1, R2, R3: Integer;
 Begin
     WriteLn('--------------------------------------------------------------------------------');

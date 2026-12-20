@@ -6,24 +6,14 @@
 Program Enum1;
 
 Var
-    AnsiColor: (Black, Red, Green, Yellow, Blue, Magenta, Cyan, White);
+  // PascalScript stores enumerated values as uppercase identifiers,
+  // and Free Pascal stores them as is, so we need to define them as
+  // uppercase to make the output the same
+  AnsiColor: (BLACK, RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, WHITE);
 
 Begin
-    For AnsiColor := Black To White Do
-    Begin
-        Write('#', Ord(AnsiColor), ': ');
-        // PascalScript stores enumerated values as uppercase identifiers,
-        // and Free Pascal stores them as is,
-        // so we need to do the following to make the output the same
-        // for both PascalScript and Free Pascal:
-        If AnsiColor = Black   Then Write('Black  ') Else
-        If AnsiColor = Red     Then Write('Red    ') Else
-        If AnsiColor = Green   Then Write('Green  ') Else
-        If AnsiColor = Yellow  Then Write('Yellow ') Else
-        If AnsiColor = Blue    Then Write('Blue   ') Else
-        If AnsiColor = Magenta Then Write('Magenta') Else
-        If AnsiColor = Cyan    Then Write('Cyan   ') Else
-        If AnsiColor = White   Then Write('White  ');
-        Writeln;
-    End;
+  For AnsiColor := Black To White Do
+    WriteLn('#', Ord(AnsiColor), ': ', AnsiColor);
+  If Ord(BLACK)<>0 Then WriteLn('FAILED!');
+  If Ord(WHITE)<>7 Then WriteLn('FAILED!');
 End.

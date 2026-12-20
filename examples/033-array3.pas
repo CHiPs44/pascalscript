@@ -5,6 +5,9 @@
 *)
 Program Array3;
 
+Uses
+  FreePascalCompatibility32;
+
 Type
     ArraySubRange = -9..9;
     NumberArray = Array[ArraySubRange] Of Real;
@@ -14,7 +17,7 @@ Var
     I: Integer;
 Begin
     WriteLn('InitializeArray');
-    Randomize;
+    Randomize(42);
     For I := Low(Numbers) To High(Numbers) Do
         Numbers[I] := Random;
 End;

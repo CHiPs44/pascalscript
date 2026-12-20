@@ -9,7 +9,8 @@ Uses
   FreePascalCompatibility32;
 
 Type
-  Enum = (One, Two, Three);
+  // see examples/010-enum1.pas for uppercase definition
+  Enum = (ONE, TWO, THREE);
 
 Var
   I: Integer;
@@ -42,9 +43,9 @@ Begin
   If C<>'A' Then WriteLn('FAILED!');
 
   WriteLn('Enum');
-  E := Two;     WriteLn('1. E     = ', Ord(E));
-  Inc(E);       WriteLn('2. E + 1 = ', Ord(E));
-  Dec(E);       WriteLn('3. E - 1 = ', Ord(E));
+  E := Two;     WriteLn('1. E     = ', E);
+  Inc(E);       WriteLn('2. E + 1 = ', E);
+  Dec(E);       WriteLn('3. E - 1 = ', E);
   If E<>Two Then WriteLn('FAILED!');
 
   WriteLn('Array');

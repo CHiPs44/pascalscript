@@ -4,10 +4,10 @@ Uses
   FreePascalCompatibility32;
 
 Type
-  TGender = (Male, Female, Other);
-  TAbilities = (Strength, Intelligence, Wisdom, Dexterity, Constitution, Charisma);
-  TCharacterClass = (Fighter, Wizard, Cleric, Rogue);
-  TCharacterRace = (Human, Elf, Dwarf, Halfling, Gnome, HalfOrc);
+  TGender = (MALE, FEMALE, OTHER);
+  TAbilities = (STRENGTH, INTELLIGENCE, WISDOM, DEXTERITY, CONSTITUTION, CHARISMA);
+  TCharacterClass = (FIGHTER, WIZARD, CLERIC, ROGUE);
+  TCharacterRace = (HUMAN, ELF, DWARF, HALFLING, GNOME, HALFORC);
   TDie = (D4, D6, D8, D10, D12, D20, D100);
 
 Var
@@ -62,7 +62,7 @@ End;
 
 Procedure DisplayDays();
 Type
-  Days = (Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday);
+  Days = (MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY);
 Var
   Day, Min, Max: Days;
 Begin
