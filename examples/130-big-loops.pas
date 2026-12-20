@@ -4,8 +4,13 @@
     SPDX-License-Identifier: LGPL-3.0-or-later
 *)
 Program Example13BigLoops;
+
+Uses
+    FreePascalCompatibility32;
+
 Const
   MaxLoops = 1000000;
+
 Var
   I: Integer;
   R: Real;
@@ -13,6 +18,7 @@ Var
   T1For, T2For: Unsigned;
   T1While, T2While: Unsigned;
   T1Repeat, T2Repeat: Unsigned;
+
 Begin
   WriteLn('Starting big loops...');
   Start := GetTickCount();

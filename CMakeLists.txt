@@ -123,6 +123,16 @@ add_c_tests("${CMAKE_SOURCE_DIR}/test" "c")
 # ====================================================
 find_program(FPC_EXECUTABLE NAMES fpc)
 
+# PascalScript and FPC use different random number generators.
+# Big loops displays timing values which won't be the same.
+set(FPC_OUTPUT_COMPARISON_EXCLUDED_EXAMPLES
+    033-array3
+    070-random
+    071-random2
+    130-big-loops
+    301-function1
+)
+
 function(add_executable_pascal_examples DIR LABEL)
     file(GLOB PASCAL_FILES "${CMAKE_SOURCE_DIR}/${DIR}/*.pas")
     foreach(PASCAL_FILE IN LISTS PASCAL_FILES)
@@ -147,7 +157,7 @@ function(add_executable_pascal_examples DIR LABEL)
                 "${LABEL}_${TEST_NAME}"
                 PROPERTIES FAIL_REGULAR_EXPRESSION "FAILED!"
             )
-            if(FPC_EXECUTABLE)
+            if(FPC_EXECUTABLE AND NOT TEST_NAME IN_LIST FPC_OUTPUT_COMPARISON_EXCLUDED_EXAMPLES)
                 add_test(
                     NAME "${LABEL}_fpc_${TEST_NAME}"
                     COMMAND
