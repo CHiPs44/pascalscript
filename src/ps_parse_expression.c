@@ -734,35 +734,39 @@ static bool ps_parse_function_call_concat(ps_compiler *compiler, ps_ast_block *b
         if (*n_args >= PS_PARAMETERS_MAX)
         {
             ps_compiler_set_message(compiler, "Concat expects at most %u arguments", PS_PARAMETERS_MAX);
-            RETURN_ERROR(PS_ERROR_TOO_MANY_ARGUMENTS)
+            GOTO_CLEANUP(PS_ERROR_TOO_MANY_ARGUMENTS)
         }
 
         if (!ps_parse_expression(compiler, block, &args[*n_args]))
-            TRACE_ERROR("ARG")
-        ps_symbol *type = ps_ast_node_get_type(args[*n_args]);
+            goto cleanup;
+        (*n_args)++;
+        ps_symbol *type = ps_ast_node_get_type(args[*n_args - 1]);
         ps_value value = {.allocated = false, .type = type, .data = {0}};
         if (type == NULL || (!ps_value_is_char(&value) && !ps_value_is_string(&value)))
         {
-            ps_compiler_set_message(compiler, "Concat: expected Char or String for argument #%d, got %s", *n_args + 1,
+            ps_compiler_set_message(compiler, "Concat: expected Char or String for argument #%d, got %s", *n_args,
                                     type == NULL ? "NULL!" : ps_value_get_type_name(&value));
-            RETURN_ERROR(PS_ERROR_EXPECTED_CHAR_OR_STRING)
+            GOTO_CLEANUP(PS_ERROR_EXPECTED_CHAR_OR_STRING)
         }
-        (*n_args)++;
-
         if (lexer->current_token.type == PS_TOKEN_RIGHT_PARENTHESIS)
         {
-            READ_NEXT_TOKEN_OR_RETURN_FALSE
+            READ_NEXT_TOKEN_OR_GOTO_CLEANUP
             break;
         }
         if (lexer->current_token.type != PS_TOKEN_COMMA)
         {
             ps_compiler_set_message(compiler, "Concat: expected ',' or ')' after argument #%d", *n_args);
-            RETURN_ERROR(PS_ERROR_INVALID_PARAMETERS)
+            GOTO_CLEANUP(PS_ERROR_INVALID_PARAMETERS)
         }
-        READ_NEXT_TOKEN_OR_RETURN_FALSE
+        READ_NEXT_TOKEN_OR_GOTO_CLEANUP
     }
 
     PARSE_END("OK")
+
+cleanup:
+    for (int i = 0; i < *n_args; i++)
+        args[i] = ps_ast_free_node(args[i]);
+    return false;
 }
 
 /**

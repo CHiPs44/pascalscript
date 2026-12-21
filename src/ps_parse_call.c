@@ -397,7 +397,7 @@ static bool ps_parse_inc_or_dec(ps_compiler *compiler, ps_ast_block *block, ps_s
         {
             ps_compiler_set_error_message(compiler, PS_ERROR_UNEXPECTED_TYPE,
                                           "Inc/Dec amount must be integer or unsigned");
-            RETURN_ERROR(PS_ERROR_UNEXPECTED_TYPE)
+            GOTO_CLEANUP(PS_ERROR_UNEXPECTED_TYPE)
         }
         n_args = 2;
     }
