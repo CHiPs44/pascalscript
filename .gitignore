@@ -98,3 +98,4 @@ test/test_70_system_lib
 test/test_80_for_type_check
 test/test_90_ast
 test/Testing/
+link*.res
