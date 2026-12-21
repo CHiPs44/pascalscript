@@ -59,6 +59,7 @@ int main(void)
     char integer_inc_with_real_count[] = "Program P; Var X: Integer; Begin Inc(X, 1.0); End.";
     char array_inc[] = "Program P; Var A: Array[1..2] Of Integer; Begin Inc(A[1]); End.";
     char array_inc_with_count[] = "Program P; Var A: Array[1..2] Of Integer; Begin Inc(A[1], 2); End.";
+    char randomize_char[] = "Program P; Begin Randomize('A'); End.";
     char concat_single[] = "Program P; Begin WriteLn(Concat('A')); End.";
     char concat_multiple[] = "Program P; Begin WriteLn(Concat('A', 'B', 'C')); End.";
     char concat_max[] =
@@ -86,6 +87,7 @@ int main(void)
                   compile_source(system, string_heap, integer_inc_with_real_count, false, PS_ERROR_UNEXPECTED_TYPE) &&
                   compile_source(system, string_heap, array_inc, true, PS_ERROR_NONE) &&
                   compile_source(system, string_heap, array_inc_with_count, true, PS_ERROR_NONE) &&
+                  compile_source(system, string_heap, randomize_char, false, PS_ERROR_EXPECTED_ORDINAL) &&
                   compile_source(system, string_heap, concat_single, true, PS_ERROR_NONE) &&
                   compile_source(system, string_heap, concat_multiple, true, PS_ERROR_NONE) &&
                   compile_source(system, string_heap, concat_max, true, PS_ERROR_NONE) &&

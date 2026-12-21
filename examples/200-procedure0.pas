@@ -5,6 +5,9 @@
 *)
 Program ExampleProcedure0;
 
+Uses
+    FreePascalCompatibility32;
+
 Var
     R: Real;
     G: Integer;
@@ -17,13 +20,13 @@ Begin
     R := G * 42;
     // Change global variable value
     G := 234;
-    WriteLn('    This is Procedure0         R=', R:11, ' G=', G);
+    WriteLn('    This is Procedure0         R=', R, ' G=', G);
 End;
 
 Begin
     R := Pi;
     G := 123;
-    WriteLn('This is the main program R=', R:10:9, ' G=', G);
+    WriteLn('This is the main program R=', R:10:8, ' G=', G);
     Procedure0;
-    WriteLn('This is the main program R=', R:10:9, ' G=', G);
+    WriteLn('This is the main program R=', R:10:8, ' G=', G);
 End.

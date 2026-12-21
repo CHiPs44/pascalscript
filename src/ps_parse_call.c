@@ -320,21 +320,26 @@ static bool ps_parse_randomize(ps_compiler *compiler, ps_ast_block *block, ps_as
         if (lexer->current_token.type != PS_TOKEN_RIGHT_PARENTHESIS)
         {
             if (!ps_parse_expression(compiler, block, &args[0]))
-                TRACE_ERROR("EXPRESSION")
-            const ps_symbol *type_symbol = ps_ast_node_get_type(args[0]);
-            const ps_type_definition *type_def = type_symbol->value->data.t;
-            if (type_symbol == NULL || !ps_type_definition_is_ordinal(type_def))
-                RETURN_ERROR(PS_ERROR_EXPECTED_ORDINAL)
+                goto cleanup;
+            const ps_type_definition *type_def = ps_symbol_get_type_def(ps_ast_node_get_type(args[0]));
+            if (type_def == NULL || (type_def->base != PS_TYPE_INTEGER && type_def->base != PS_TYPE_UNSIGNED))
+                GOTO_CLEANUP(PS_ERROR_EXPECTED_ORDINAL)
             n_args = 1;
         }
-        EXPECT_TOKEN_OR_RETURN_FALSE(PS_TOKEN_RIGHT_PARENTHESIS)
-        READ_NEXT_TOKEN_OR_RETURN_FALSE
+        EXPECT_TOKEN_OR_GOTO_CLEANUP(PS_TOKEN_RIGHT_PARENTHESIS)
+        READ_NEXT_TOKEN_OR_GOTO_CLEANUP
     }
 
     *call = ps_ast_create_call(start_line, start_column, PS_AST_PROCEDURE_CALL, &ps_system_procedure_randomize, n_args,
                                n_args == 0 ? NULL : args, NULL);
+    if (*call == NULL)
+        GOTO_CLEANUP(PS_ERROR_OUT_OF_MEMORY)
 
     PARSE_END("OK")
+
+cleanup:
+    ps_ast_free_node(args[0]);
+    return false;
 }
 
 static bool ps_parse_inc_or_dec(ps_compiler *compiler, ps_ast_block *block, ps_symbol *executable, ps_ast_call **call)
