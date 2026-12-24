@@ -8,6 +8,10 @@ if(NOT DEFINED FPC_EXECUTABLE
     message(FATAL_ERROR "Missing required arguments for Pascal output comparison")
 endif()
 
+if(NOT DEFINED PS_BITNESS)
+    set(PS_BITNESS 32)
+endif()
+
 file(MAKE_DIRECTORY "${OUTPUT_DIR}")
 
 set(PROGRAM_RUN_PREFIX)
@@ -19,7 +23,7 @@ execute_process(
     COMMAND
         "${FPC_EXECUTABLE}"
         -MObjFPC
-        -FaFreePascalCompatibility32
+        "-FaFreePascalCompatibility${PS_BITNESS}"
         "-FE${OUTPUT_DIR}"
         "-FU${OUTPUT_DIR}"
         "${PASCAL_SOURCE}"

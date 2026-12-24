@@ -431,14 +431,32 @@ ps_value *ps_value_set_string(ps_value *value, ps_string *s) { PS_VALUE_SET(ps_s
     else                                                                                                               \
         return NULL;
 
-#define REAL_VALUE                                                                                                     \
-    if (width > 0)                                                                                                     \
-        if (precision > 0)                                                                                             \
-            snprintf(buffer, sizeof(buffer) - 1, "%*.*" PS_REAL_FMT_WP, width, precision, value->data.r);              \
-        else                                                                                                           \
-            snprintf(buffer, sizeof(buffer) - 1, "%*" PS_REAL_FMT_W, width, value->data.r);                            \
-    else                                                                                                               \
-        snprintf(buffer, sizeof(buffer) - 1, "%" PS_REAL_FMT, value->data.r);
+static void ps_value_format_real(char *buffer, size_t size, PS_REAL value, int16_t width, int16_t precision)
+{
+    if (width > 0)
+    {
+        if (precision > 0)
+            snprintf(buffer, size, "%*.*" PS_REAL_FMT_WP, width, precision, value);
+        else
+            snprintf(buffer, size, "%*" PS_REAL_FMT_W, width, value);
+    }
+    else
+        snprintf(buffer, size, "%" PS_REAL_FMT, value);
+
+#if PS_BITNESS == 64
+    char *exponent = strchr(buffer, 'E');
+    if (exponent != NULL && exponent[1] != '\0' && exponent[2] != '\0' && exponent[3] != '\0' && exponent[4] == '\0')
+    {
+        // C emits a two-digit exponent; Free Pascal uses a three-digit exponent and a leading space.
+        memmove(exponent + 3, exponent + 2, 3);
+        exponent[2] = '0';
+        if (buffer[0] == ' ')
+            memmove(buffer, buffer + 1, strlen(buffer));
+    }
+#endif
+}
+
+#define REAL_VALUE ps_value_format_real(buffer, sizeof(buffer), value->data.r, width, precision);
 
 #define INTEGER_VALUE                                                                                                  \
     if (debug)                                                                                                         \
@@ -500,7 +518,7 @@ char *ps_value_to_string(const ps_value *value, bool debug, int16_t width, int16
     {
         const char *enum_value = ps_enum_get_string_value(value);
         if (debug)
-            snprintf(buffer, sizeof(buffer) - 1, "%s.%s (%u)",
+            snprintf(buffer, sizeof(buffer) - 1, "%s.%s (%" PS_UNSIGNED_FMT_10 ")",
                      enum_value == NULL ? "NULL" : (const char *)value->type->name,
                      enum_value == NULL ? "NULL" : enum_value, value->data.u);
         else

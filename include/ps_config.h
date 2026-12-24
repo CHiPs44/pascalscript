@@ -127,9 +127,9 @@ extern "C"
 #define PS_REAL_MAX DBL_MAX
 #define PS_REAL_EPSILON DBL_EPSILON
 #define PS_REAL_PI 3.14159265358979323846
-#define PS_REAL_FMT "lE"
+#define PS_REAL_FMT "24.16lE"
 #define PS_REAL_FMT_W "lE"
-#define PS_REAL_FMT_WP "d"
+#define PS_REAL_FMT_WP "f"
 #endif
 
 #endif

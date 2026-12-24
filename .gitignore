@@ -52,8 +52,7 @@ Mkfile.old
 dkms.conf
 
 # CMake build
-build/
-build-*/
+build*/
 
 # CMake tests
 Testing/**
