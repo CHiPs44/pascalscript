@@ -1,4 +1,4 @@
-{ cf. https://www.freepascal.org/docs-html/rtl/system/odd.html }
+{ cf. https://www.freepascal.org/docs-html/current/rtl/system/odd.html }
 
 Program Example43;
 

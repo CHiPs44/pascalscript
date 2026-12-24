@@ -1,13 +1,13 @@
-{ cf. https://www.freepascal.org/docs-html/rtl/system/ord.html }
+{ cf. https://www.freepascal.org/docs-html/current/rtl/system/ord.html }
 
 Program Example45;
 
 { Program to demonstrate the Ord,Pred,Succ functions. }
 
-Type 
+Type
   TEnum = (Zero, One, Two, Three, Four);
 
-Var 
+Var
   X : Integer; { was: Longint }
   Y : TEnum;
 

@@ -8,6 +8,9 @@
 
 Program ConstCircle{(Input, Output)};
 
+Uses
+    FreePascalCompatibility32;
+
 // Const Pi = 3.14159265359;
 
 Var

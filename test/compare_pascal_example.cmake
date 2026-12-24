@@ -50,6 +50,12 @@ if(NOT PASCALSCRIPT_RESULT STREQUAL "0")
         "PascalScript failed for ${PASCAL_SOURCE} (result: ${PASCALSCRIPT_RESULT})\n${PASCALSCRIPT_ERROR}")
 endif()
 
+# Non deterministic examples (random, timing) are only checked to compile and run with both
+if(DEFINED COMPARE_OUTPUT AND NOT COMPARE_OUTPUT)
+    message(STATUS "Output comparison skipped for ${PASCAL_SOURCE} (non deterministic output)")
+    return()
+endif()
+
 execute_process(
     COMMAND "${CMAKE_COMMAND}" -E compare_files
         "${FPC_OUTPUT_FILE}" "${PASCALSCRIPT_OUTPUT_FILE}"

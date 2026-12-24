@@ -12,7 +12,7 @@ Var
     Global1, Global2: Unsigned;
 
 { "Real" usable procedure }
-Procedure WriteLine(C: Char, Width: Unsigned);
+Procedure WriteLine(C: Char; Width: Unsigned);
 Var
     I: Unsigned;
 Begin
@@ -22,7 +22,7 @@ Begin
 End;
 
 // { Not so usable procedure, just to show parameters passing }
-// Procedure Ops(A, B: Unsigned, Var C, D: Unsigned);
+// Procedure Ops(A, B: Unsigned; Var C, D: Unsigned);
 // Begin
 //     WriteLn('    In Ops #1, Global1=', Global1, ' Global2=', Global2);
 //     WriteLn('        A=', A, ' B=', B, ' C=', C, ' D=', D);

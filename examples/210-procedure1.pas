@@ -25,8 +25,13 @@ Procedure Procedure0a;
         End;
     Begin
         WriteLn('        This is NestedProcedure I=', I, ' J=', J);
-        For J := 1 to 3 Do
+        { FPC does not allow a non-local variable as For loop counter }
+        J := 1;
+        While J <= 3 Do
+        Begin
             InnerNestedProcedure;
+            J := J + 1;
+        End;
         WriteLn('        This is NestedProcedure I=', I, ' J=', J);
     End;
 Begin

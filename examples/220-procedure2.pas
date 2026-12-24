@@ -27,7 +27,7 @@ Begin
 End;
 
 { 1 parameter with the same name as a global variable, another to test if all this works fine }
-Procedure Procedure2(Variable2: Integer, Foo: Integer);
+Procedure Procedure2(Variable2: Integer; Foo: Integer);
 Begin
     WriteLn('    1. This is Procedure2, Variable2=', Variable2, ', Foo=', Foo);
     Variable2 := 12 * Foo;

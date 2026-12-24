@@ -6,6 +6,9 @@
 
 Program Example302Function2;
 
+Uses
+    FreePascalCompatibility32;
+
 Var
     Test: integer;
 
@@ -13,7 +16,6 @@ Procedure Local1;
 Var
     Test: Char;
 Begin
-    WriteLn('   Local1: Test=', Test);
     Test := 'A';
     WriteLn('   Local1: Test=', Test);
 End;
@@ -22,7 +24,6 @@ Procedure Local2;
 Var
     Test: Unsigned;
 Begin
-    WriteLn('   Local2: Test=', Test);
     Test := 222222;
     WriteLn('   Local2: Test=', Test);
     Local1;

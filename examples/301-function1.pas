@@ -6,6 +6,9 @@
 
 Program Example301Function1;
 
+Uses
+    FreePascalCompatibility32;
+
 Const
     Count = 16;
 
@@ -61,10 +64,10 @@ Begin
             Count2 := Count2 + 1;
             If I Mod 16 = 0 Then WriteLn(' Mean = ', (Total2 / Count2):8:4, ' Total2 = ', Total2:10:2);
         End;
-    Until (Count2 > 500 And Minimum = 3 And Maximum = 18) Or (Count2 >= 1000);
+    Until ((Count2 > 500) And (Minimum = 3) And (Maximum = 18)) Or (Count2 >= 1000);
     WriteLn;
     WriteLn('Minimum = ', Minimum, ', Maximum = ', Maximum, ', Mean = ', Total2 / Count2:8:4, ' Count = ', Count2);
     WriteLn('--------------------------------------------------------------------------------');
     Finish := GetTickCount();
-    WriteLn('Execution time: ', (Finish - Start):8:4, ' ms');
+    WriteLn('Execution time: ', (Finish - Start):8, ' ms');
 End.

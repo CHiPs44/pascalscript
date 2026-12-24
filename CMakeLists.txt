@@ -123,9 +123,11 @@ add_c_tests("${CMAKE_SOURCE_DIR}/test" "c")
 # ====================================================
 find_program(FPC_EXECUTABLE NAMES fpc)
 
-# PascalScript and FPC use different random number generators.
-# Big loops displays timing values which won't be the same.
-set(FPC_OUTPUT_COMPARISON_EXCLUDED_EXAMPLES
+# Examples whose output is not deterministic: they are still compiled and run with FPC
+# and PascalScript, but their outputs are not compared.
+# - PascalScript and FPC use different random number generators.
+# - Big loops and function1 display timing values which won't be the same.
+set(FPC_OUTPUT_COMPARISON_SKIPPED_EXAMPLES
     033-array3
     070-random
     071-random2
@@ -157,7 +159,12 @@ function(add_executable_pascal_examples DIR LABEL)
                 "${LABEL}_${TEST_NAME}"
                 PROPERTIES FAIL_REGULAR_EXPRESSION "FAILED!"
             )
-            if(FPC_EXECUTABLE AND NOT TEST_NAME IN_LIST FPC_OUTPUT_COMPARISON_EXCLUDED_EXAMPLES)
+            if(FPC_EXECUTABLE)
+                if(TEST_NAME IN_LIST FPC_OUTPUT_COMPARISON_SKIPPED_EXAMPLES)
+                    set(COMPARE_OUTPUT OFF)
+                else()
+                    set(COMPARE_OUTPUT ON)
+                endif()
                 add_test(
                     NAME "${LABEL}_fpc_${TEST_NAME}"
                     COMMAND
@@ -169,6 +176,7 @@ function(add_executable_pascal_examples DIR LABEL)
                         "-DFPC_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/${TEST_NAME}.fpc"
                         "-DPASCALSCRIPT_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/${TEST_NAME}.out"
                         "-DFPC_PROGRAM=${CMAKE_CURRENT_BINARY_DIR}/fpc/${TEST_NAME}/${TEST_NAME}${CMAKE_EXECUTABLE_SUFFIX}"
+                        "-DCOMPARE_OUTPUT=${COMPARE_OUTPUT}"
                         -P "${CMAKE_CURRENT_SOURCE_DIR}/test/compare_pascal_example.cmake"
                 )
                 set_tests_properties(

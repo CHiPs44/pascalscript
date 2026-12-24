@@ -123,8 +123,7 @@ static bool ps_parse_formal_signature(ps_compiler *compiler, ps_ast_block *block
         else
             switch (lexer->current_token.type)
             {
-            case PS_TOKEN_COMMA:
-                // , introduces antoher parameter
+            case PS_TOKEN_SEMI_COLON:
                 READ_NEXT_TOKEN
                 loop = compiler->error == PS_ERROR_NONE;
                 break;

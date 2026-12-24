@@ -45,7 +45,8 @@ Function Even(N: Integer): Boolean;
 Function Even(N: Unsigned): Boolean;
 Function Tan(X: Real): Real;
 Function GetTickCount: Unsigned;
-Procedure Randomize(Seed: Unsigned);
+Procedure Randomize; overload;
+Procedure Randomize(Seed: Unsigned); overload;
 
 Function LowerCase(C: Char): Char;
 Function UpperCase(C: Char): Char;
@@ -75,6 +76,11 @@ End;
 Function GetTickCount: Unsigned;
 Begin
   GetTickCount := SysUtils.GetTickCount64 And MaxUint;
+End;
+
+Procedure Randomize;
+Begin
+  System.Randomize;
 End;
 
 Procedure Randomize(Seed: Unsigned);

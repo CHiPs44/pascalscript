@@ -1,5 +1,8 @@
 Program Factorial;
 
+Uses
+    FreePascalCompatibility32;
+
 Const
   Trace = False;
 
@@ -37,7 +40,7 @@ Begin
         If Trace Then
           WriteLn('IterativeFactorial: N=', N, ', I=', I, ', F=', F);
         If I > 100 Then
-            F := 1 / 0;
+            WriteLn('FAILED! I > 100');
         F := F * I;
       End;
     End;

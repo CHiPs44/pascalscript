@@ -5,6 +5,9 @@
 *)
 Program RandomExample;
 
+Uses
+    FreePascalCompatibility32;
+
 Const
     MaxD20 = 99;
     MaxRandom = 99;
@@ -28,7 +31,7 @@ Begin
     Begin
         D20 := Random(10 + 10) + 1;
         Write(I:2, ': ', D20:2);
-        If I > 0 And (I + 1) Mod 10 = 0 Then WriteLn Else Write(' ');
+        If (I > 0) And ((I + 1) Mod 10 = 0) Then WriteLn Else Write(' ');
         if D20 < Min Then Min := D20;
         if D20 > Max Then Max := D20;
         Total := Total + D20;

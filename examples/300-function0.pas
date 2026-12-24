@@ -6,6 +6,9 @@
 
 Program Example300Function0;
 
+Uses
+    FreePascalCompatibility32;
+
 Function FooBar(Baz: Unsigned): Unsigned;
 Begin
   // FooBar := Baz * 2;
