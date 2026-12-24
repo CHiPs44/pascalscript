@@ -91,7 +91,7 @@ static bool ps_parse_read_variable(ps_compiler *compiler, ps_ast_block *block, u
 
     ps_ast_block *owner = NULL;
     ps_symbol *variable = NULL;
-    if (!ps_parse_variable_reference(compiler, block, &owner, &variable))
+    if (!ps_parse_variable_reference(compiler, block, &owner, &variable, false))
     {
         if (variable != NULL)
             ps_compiler_set_error_message(compiler, PS_ERROR_EXPECTED_VARIABLE, "Expected variable, got %s",
@@ -125,7 +125,7 @@ static bool ps_parse_readstr_string(ps_compiler *compiler, ps_ast_block *block, 
 
     ps_ast_block *owner = NULL;
     ps_symbol *variable = NULL;
-    if (!ps_parse_variable_reference(compiler, block, &owner, &variable))
+    if (!ps_parse_variable_reference(compiler, block, &owner, &variable, false))
     {
         if (variable != NULL)
             ps_compiler_set_error_message(compiler, PS_ERROR_EXPECTED_VARIABLE, "Expected variable, got %s",

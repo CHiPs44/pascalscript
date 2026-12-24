@@ -37,7 +37,8 @@
  * "Nested" access (Record.Field.SubField, Array[0].Field, Pointer^.Field, ...):
  *      IDENTIFIER [ '.' IDENTIFIER ]* '.' IDENTIFIER
  */
-bool ps_parse_variable_reference(ps_compiler *compiler, ps_ast_block *block, ps_ast_block **owner, ps_symbol **variable)
+bool ps_parse_variable_reference(ps_compiler *compiler, ps_ast_block *block, ps_ast_block **owner, ps_symbol **variable,
+                                 bool local)
 {
     assert(compiler != NULL);
     assert(block != NULL);
@@ -57,7 +58,7 @@ bool ps_parse_variable_reference(ps_compiler *compiler, ps_ast_block *block, ps_
     READ_NEXT_TOKEN_OR_RETURN_FALSE
 
     // Non-existing symbol?
-    if (!ps_compiler_find_symbol(compiler, block, identifier, false, owner, &symbol))
+    if (!ps_compiler_find_symbol(compiler, block, identifier, local, owner, &symbol))
         RETURN_ERROR(PS_ERROR_SYMBOL_NOT_FOUND);
 
     // Variable?
@@ -117,7 +118,7 @@ static bool ps_parse_byref_argument(ps_compiler *compiler, ps_ast_block *block, 
     ps_ast_block *owner = NULL;
     ps_symbol *variable = NULL;
 
-    if (!ps_parse_variable_reference(compiler, block, &owner, &variable))
+    if (!ps_parse_variable_reference(compiler, block, &owner, &variable, false))
         TRACE_ERROR("VARIABLE");
 
     // Check that the variable type matches the parameter type
@@ -353,7 +354,7 @@ static bool ps_parse_inc_or_dec(ps_compiler *compiler, ps_ast_block *block, ps_s
 
     ps_ast_block *owner = NULL;
     ps_symbol *symbol = NULL;
-    if (!ps_parse_variable_reference(compiler, block, &owner, &symbol))
+    if (!ps_parse_variable_reference(compiler, block, &owner, &symbol, false))
         TRACE_ERROR("VARIABLE")
 
     bool ordinal = ps_value_is_ordinal(symbol->value);
@@ -423,7 +424,7 @@ static bool ps_parse_string_lvalue(ps_compiler *compiler, ps_ast_block *block, p
 
     ps_ast_block *owner = NULL;
     ps_symbol *symbol = NULL;
-    if (!ps_parse_variable_reference(compiler, block, &owner, &symbol))
+    if (!ps_parse_variable_reference(compiler, block, &owner, &symbol, false))
         TRACE_ERROR("VARIABLE")
 
     bool is_string = ps_value_is_string(symbol->value);

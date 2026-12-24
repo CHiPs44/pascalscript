@@ -20,7 +20,7 @@ extern "C"
 
     bool ps_parse_procedure_or_function_declaration(ps_compiler *compiler, ps_ast_block *block, ps_symbol_kind kind);
     bool ps_parse_variable_reference(ps_compiler *compiler, ps_ast_block *block, ps_ast_block **owner,
-                                     ps_symbol **variable);
+                                     ps_symbol **variable, bool local);
 
 #ifdef __cplusplus
 }

@@ -509,8 +509,8 @@ bool ps_parse_for_do(ps_compiler *compiler, ps_ast_block *block, ps_ast_for **fo
     READ_NEXT_TOKEN_OR_GOTO_CLEANUP
 
     // CONTROL_VARIABLE
-    //  - must be an ordinal simple variable, not an array item
-    if (!ps_parse_variable_reference(compiler, block, &owner, &variable))
+    //  - must be a local ordinal simple variable, not an array item
+    if (!ps_parse_variable_reference(compiler, block, &owner, &variable, true))
     {
         if (variable != NULL)
             ps_compiler_set_error_message(compiler, PS_ERROR_EXPECTED_VARIABLE, "Expected variable, got %s",

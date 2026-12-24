@@ -21,23 +21,23 @@ Begin
     WriteLn;
 End;
 
-// { Not so usable procedure, just to show parameters passing }
-// Procedure Ops(A, B: Unsigned; Var C, D: Unsigned);
-// Begin
-//     WriteLn('    In Ops #1, Global1=', Global1, ' Global2=', Global2);
-//     WriteLn('        A=', A, ' B=', B, ' C=', C, ' D=', D);
-//     C := A + B;
-//     D := A * B;
-//     WriteLn('        A=', A, ' B=', B, ' C=', C, ' D=', D);
-//     WriteLn('    In Ops #2, Global1=', Global1, ' Global2=', Global2);
-// End;
+{ Not so usable procedure, just to show parameters passing }
+Procedure Ops(A, B: Unsigned; Var C, D: Unsigned);
+Begin
+    WriteLn('    In Ops #1, Global1=', Global1, ' Global2=', Global2);
+    WriteLn('        A=', A, ' B=', B, ' C=', C, ' D=', D);
+    C := A + B;
+    D := A * B;
+    WriteLn('        A=', A, ' B=', B, ' C=', C, ' D=', D);
+    WriteLn('    In Ops #2, Global1=', Global1, ' Global2=', Global2);
+End;
 
 Begin
-    // WriteLine('-', 80);
-    // Global1 := 123456789;
-    // Global2 := 987654321;
-    // WriteLn('Before Ops, Global1=', Global1, ' Global2=', Global2);
-    // Ops(10, 32, Global1, Global2);
-    // WriteLn('After  Ops, Global1=', Global1, ' Global2=', Global2);
-    // WriteLine('-', 80);
+    WriteLine('-', 80);
+    Global1 := 123456789;
+    Global2 := 987654321;
+    WriteLn('Before Ops, Global1=', Global1, ' Global2=', Global2);
+    Ops(10, 32, Global1, Global2);
+    WriteLn('After  Ops, Global1=', Global1, ' Global2=', Global2);
+    WriteLine('-', 80);
 End.

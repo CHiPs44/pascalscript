@@ -10,8 +10,8 @@
 #include "ps_ast.h"
 #include "ps_compiler.h"
 #include "ps_parse.h"
-#include "ps_parse_expression.h"
 #include "ps_parse_executable.h"
+#include "ps_parse_expression.h"
 #include "ps_parse_write.h"
 #include "ps_procedures.h"
 #include "ps_symbol.h"
@@ -68,7 +68,7 @@ static bool ps_parse_writestr_string(ps_compiler *compiler, ps_ast_block *block,
     {
         // STRING_VARIABLE
         //  - must be an ordinal simple variable, not an array item
-        if (!ps_parse_variable_reference(compiler, block, &owner, &variable))
+        if (!ps_parse_variable_reference(compiler, block, &owner, &variable, false))
         {
             ps_compiler_set_error_message(compiler, PS_ERROR_EXPECTED_VARIABLE, "Expected variable, got %s",
                                           ps_symbol_get_kind_name(variable->kind));
