@@ -1,8 +1,5 @@
 Program Factorial;
 
-Uses
-    FreePascalCompatibility32;
-
 Const
   Trace = False;
 

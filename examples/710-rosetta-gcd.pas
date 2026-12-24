@@ -2,9 +2,6 @@
 
 Program RosettaGreatestCommonDivisor;
 
-Uses
-  FreePascalCompatibility32;
-
 Const
     Trace = True;
 

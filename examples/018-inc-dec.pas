@@ -5,9 +5,6 @@
 *)
 Program IncDec;
 
-Uses
-  FreePascalCompatibility32;
-
 Type
   // see examples/010-enum1.pas for uppercase definition
   Enum = (ONE, TWO, THREE);

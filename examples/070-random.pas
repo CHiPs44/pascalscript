@@ -5,9 +5,6 @@
 *)
 Program RandomExample;
 
-Uses
-    FreePascalCompatibility32;
-
 Const
     MaxD20 = 99;
     MaxRandom = 99;

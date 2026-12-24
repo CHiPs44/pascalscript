@@ -5,9 +5,6 @@
 *)
 Program ExampleProcedure0;
 
-Uses
-    FreePascalCompatibility32;
-
 Var
     R: Real;
     G: Integer;

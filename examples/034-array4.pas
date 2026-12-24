@@ -5,9 +5,6 @@
 *)
 Program Array4;
 
-Uses
-  FreePascalCompatibility32;
-
 Const
     Rows = 3;
     Cols = 5;

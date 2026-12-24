@@ -5,9 +5,6 @@
 *)
 Program Example13BigLoops;
 
-Uses
-    FreePascalCompatibility32;
-
 Const
   MaxLoops = 1000000;
 

@@ -5,9 +5,6 @@
 *)
 Program ExampleProcedure2;
 
-Uses
-    FreePascalCompatibility32;
-
 Var
     Variable1, I: Integer;
     Variable2: Integer;

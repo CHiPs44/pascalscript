@@ -2,9 +2,6 @@
 
 Program RosettaLeastCommonMultiple;
 
-Uses
-  FreePascalCompatibility32;
-
 Const
     Min = 2;
     Max = 9;

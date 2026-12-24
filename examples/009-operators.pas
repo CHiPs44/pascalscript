@@ -5,9 +5,6 @@
 *)
 Program Operators;
 
-Uses
-    FreePascalCompatibility32;
-
 Var
     i, j, k: Integer;
     u, v, w: Unsigned;

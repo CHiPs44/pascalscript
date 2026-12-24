@@ -6,8 +6,6 @@
     WriteLn(' ', R);
 *)
 Program RealValues;
-Uses
-    FreePascalCompatibility32;
 Var
     R: Real;
 Begin

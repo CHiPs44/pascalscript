@@ -5,9 +5,6 @@
 *)
 Program Array1;
 
-Uses
-  FreePascalCompatibility32;
-
 Type
     NumberArray = Array['A'..'F'] Of Integer;
 

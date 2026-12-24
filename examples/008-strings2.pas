@@ -5,9 +5,6 @@
 *)
 Program Strings2;
 
-Uses
-    FreePascalCompatibility32;
-
 Const
     HelloWorld = 'Hello, World!';
 

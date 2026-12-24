@@ -5,9 +5,6 @@
 *)
 Program RepeatUntilReal;
 
-Uses
-  FreePascalCompatibility32;
-
 Const
     Limit = 1.0;
     Delta = 0.1;

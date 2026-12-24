@@ -5,9 +5,6 @@
 *)
 Program Array3;
 
-Uses
-  FreePascalCompatibility32;
-
 Type
     ArraySubRange = -9..9;
     NumberArray = Array[ArraySubRange] Of Real;

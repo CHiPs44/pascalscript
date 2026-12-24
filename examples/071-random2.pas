@@ -5,9 +5,6 @@
 *)
 Program RandomExample2;
 
-Uses
-    FreePascalCompatibility32;
-
 Var
     I: Integer;
     Z: Integer;

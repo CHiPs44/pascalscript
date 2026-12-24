@@ -6,7 +6,7 @@
 Program MathExample; { With UTF-8 chars for fun! }
 
 Uses
-  FreePascalCompatibility32, Math;
+  Math;
 
 // use an intermediate variable so FPC displays Single values instead of Double
 Var

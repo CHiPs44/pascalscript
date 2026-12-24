@@ -5,9 +5,6 @@
 *)
 Program ForDo;
 
-Uses
-    FreePascalCompatibility32;
-
 Const
     Limit = 99;
     PerLine = 20;

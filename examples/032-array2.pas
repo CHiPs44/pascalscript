@@ -5,9 +5,6 @@
 *)
 Program Array2;
 
-Uses
-  FreePascalCompatibility32;
-
 Type
     TIndex1 = 1..10;
     NumberArray = Array[1..10] Of Integer;

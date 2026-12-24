@@ -16,7 +16,13 @@ if(CMAKE_HOST_UNIX)
 endif()
 
 execute_process(
-    COMMAND "${FPC_EXECUTABLE}" -MObjFPC "-FE${OUTPUT_DIR}" "-FU${OUTPUT_DIR}" "${PASCAL_SOURCE}"
+    COMMAND
+        "${FPC_EXECUTABLE}"
+        -MObjFPC
+        -FaFreePascalCompatibility32
+        "-FE${OUTPUT_DIR}"
+        "-FU${OUTPUT_DIR}"
+        "${PASCAL_SOURCE}"
     RESULT_VARIABLE COMPILE_RESULT
     OUTPUT_VARIABLE COMPILE_OUTPUT
     ERROR_VARIABLE COMPILE_ERROR

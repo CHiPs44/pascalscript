@@ -6,9 +6,6 @@
 
 Program Example301Function1;
 
-Uses
-    FreePascalCompatibility32;
-
 Const
     Count = 16;
 

@@ -1,8 +1,5 @@
 Program Enums;
 
-Uses
-  FreePascalCompatibility32;
-
 Type
   TGender = (MALE, FEMALE, OTHER);
   TAbilities = (STRENGTH, INTELLIGENCE, WISDOM, DEXTERITY, CONSTITUTION, CHARISMA);

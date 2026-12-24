@@ -5,9 +5,6 @@
 *)
 Program Example004TestExpr;
 
-Uses
-    FreePascalCompatibility32;
-
 Const
     AAA = 123;
     BBB = -234;

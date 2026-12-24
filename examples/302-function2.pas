@@ -6,9 +6,6 @@
 
 Program Example302Function2;
 
-Uses
-    FreePascalCompatibility32;
-
 Var
     Test: integer;
 

@@ -5,9 +5,6 @@
 *)
 Program ExampleProcedure2;
 
-Uses
-    FreePascalCompatibility32;
-
 Var
     Global1, Global2: Unsigned;
 
