@@ -54,10 +54,14 @@ Begin
   //   Write('N=');
   //   ReadLn(N);
   // Until N > 0;
-  // N := 13;
+{
   WriteLn('+---+----------+----------+-------+');
   WriteLn('| N |Recursive |Iterative |Result |');
   WriteLn('+---+----------+----------+-------+');
+}
+  WriteLn('┌───┬──────────┬──────────┬───────┐');
+  WriteLn('│ N │Recursive │Iterative │Result │');
+  WriteLn('├───┼──────────┼──────────┼───────┤');
   //       |123|1234567890|1234567890|
   For N := 0 To 13 Do
   Begin
@@ -67,7 +71,10 @@ Begin
       Message := 'FAILED!'
     Else
       Message := 'OK!    ';
-    WriteLn('|', N:2, '!|', Recursive:10, '|', Iterative:10, '|', Message, '|');
+    WriteLn('│', N:2, '!│', Recursive:10, '│', Iterative:10, '│', Message, '│');
   End;
+  WriteLn('└───┴──────────┴──────────┴───────┘');
+{
   WriteLn('+---+----------+----------+-------+');
+}
 End.
