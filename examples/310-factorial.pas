@@ -36,8 +36,6 @@ Begin
       Begin
         If Trace Then
           WriteLn('IterativeFactorial: N=', N, ', I=', I, ', F=', F);
-        If I > 100 Then
-            WriteLn('FAILED! I > 100');
         F := F * I;
       End;
     End;
@@ -52,15 +50,15 @@ Var
 
 Begin
   WriteLn('Factorial - Recursive and Iterative:');
-  WriteLn('--------------------------------------------------------------------------------');
   // Repeat
   //   Write('N=');
   //   ReadLn(N);
   // Until N > 0;
   // N := 13;
-  WriteLn(' N  Recursive   Iterative');
-  WriteLn('--- ---------- ----------');
-  //       123 1234567890 1234567890
+  WriteLn('+---+----------+----------+-------+');
+  WriteLn('| N |Recursive |Iterative |Result |');
+  WriteLn('+---+----------+----------+-------+');
+  //       |123|1234567890|1234567890|
   For N := 0 To 13 Do
   Begin
     Recursive := RecursiveFactorial(N);
@@ -68,9 +66,8 @@ Begin
     If Recursive <> Iterative Then
       Message := 'FAILED!'
     Else
-      Message := 'OK!';
-    WriteLn(N:2, '! ', Recursive:10, ' ', Iterative:10, ' ', Message);
+      Message := 'OK!    ';
+    WriteLn('|', N:2, '!|', Recursive:10, '|', Iterative:10, '|', Message, '|');
   End;
-  WriteLn('--------------------------------------------------------------------------------');
-  WriteLn('OK!');
+  WriteLn('+---+----------+----------+-------+');
 End.
