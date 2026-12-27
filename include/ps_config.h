@@ -159,11 +159,13 @@ extern "C"
  * #define PS_STRING_MAX_SIZE (PS_STRING_MAX_LEN + 2 * sizeof(PS_STRING_LEN_TYPE) + 1)
  */
 /**
- * "Long" strings, capped to 64K => 65,536 - 2 * 2 - 1 = 65,531 chars capacity
+ * "Long" strings, capped to 64K => 65,536 - 2 * 2 = 65,532 chars capacity
  */
+#define PS_STRING_REF_PERM UINT16_MAX
+#define PS_STRING_REF_TYPE uint16_t
 #define PS_STRING_LEN_TYPE uint16_t
 #define PS_STRING_MAX_SIZE (UINT16_MAX + 1)
-#define PS_STRING_MAX_LEN (PS_STRING_LEN_TYPE)(PS_STRING_MAX_SIZE - 2 * sizeof(PS_STRING_LEN_TYPE) - 1)
+#define PS_STRING_MAX_LEN (PS_STRING_LEN_TYPE)(PS_STRING_MAX_SIZE - 2 * sizeof(PS_STRING_LEN_TYPE))
 #define PS_STRING_SIZE_FMT_10 PRIu16
 #endif
 

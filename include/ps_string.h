@@ -16,7 +16,7 @@ extern "C"
 {
 #endif
 
-    /// @brief Allocate new string of max chars (+1 for NUL terminator)
+    /// @brief Allocate new string of max chars
     /// @return Newly allocated string or NULL (check errno for ENOMEM)
     ps_string *ps_string_alloc(ps_string_len max);
 
@@ -30,7 +30,7 @@ extern "C"
 
     /// @brief Allocate and set a new string from a null terminated "C" string
     /// @example create("Hello") => "Hello"
-    /// @example create("...String longer than 255 chars...") =>  NULL with errno = EINVAL
+    /// @example create("...String longer than MAX chars...") =>  NULL with errno = EINVAL
     /// @return new string if OK else NULL (check errno for ENOMEM or EINVAL)
     ps_string *ps_string_create(const char *z);
 
@@ -50,7 +50,7 @@ extern "C"
     ps_string *ps_string_concat(const ps_string *a, const ps_string *b);
 
     /// @brief Concatenate two chars into a new string
-    /// @example ps_string_concat('A', 'B') => "AB"
+    /// @example ps_string_concat_chars('A', 'B') => "AB"
     /// @return Newly allocated string or NULL (check errno for ENOMEM)
     ps_string *ps_string_concat_chars(ps_char a, ps_char b);
 

@@ -132,7 +132,6 @@ char *ps_token_dump_value(ps_token *token)
         type_name = "KEYWORD";
         snprintf(value, sizeof(value) - 1, "%04d: '%s'", token->type, token->value.identifier);
         break;
-    /**/
     default:
         if (type_name)
             token_type = ps_token_is_keyword(token->value.identifier);

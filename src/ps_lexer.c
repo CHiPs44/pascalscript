@@ -48,8 +48,6 @@ ps_lexer *ps_lexer_free(ps_lexer *lexer)
 
 void ps_lexer_reset(ps_lexer *lexer)
 {
-    if (lexer->current_token.type == PS_TOKEN_STRING_VALUE && lexer->current_token.value.s != NULL)
-        lexer->current_token.value.s = ps_string_free(lexer->current_token.value.s);
     if (lexer->buffer != NULL)
         ps_buffer_reset(lexer->buffer);
     lexer->error = PS_ERROR_NONE;
@@ -387,11 +385,8 @@ static bool ps_lexer_read_other_tokens(ps_lexer *lexer, char current_char, char 
  */
 bool ps_lexer_read_token(ps_lexer *lexer)
 {
-    // Free last token string value id needed?
-    if (lexer->current_token.type == PS_TOKEN_STRING_VALUE && lexer->current_token.value.s != NULL)
-    {
-        lexer->current_token.value.s = ps_string_free(lexer->current_token.value.s);
-    }
+    // Reset current token
+    memset(&lexer->current_token.value, 0, sizeof(lexer->current_token.value));
     lexer->current_token.type = PS_TOKEN_NONE;
     if (!ps_lexer_skip_whitespace_and_comments(lexer))
         return false;
@@ -463,7 +458,10 @@ char *ps_lexer_get_debug_value(ps_lexer *lexer)
         snprintf(value, sizeof(value), "CHAR '%c'", lexer->current_token.value.c);
         break;
     case PS_TOKEN_STRING_VALUE:
-        (void)ps_strscpy(string, (char *)lexer->current_token.value.s->str, sizeof(string));
+        int len = lexer->current_token.value.s.len > sizeof(string) - 1 ? sizeof(string) - 1
+                                                                        : lexer->current_token.value.s.len;
+        memcpy(string, lexer->current_token.value.s.str, len);
+        string[len] = '\0';
         snprintf(value, sizeof(value), "STRING \"%s\"", string);
         break;
     case PS_TOKEN_IDENTIFIER:

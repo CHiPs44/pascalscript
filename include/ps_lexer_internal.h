@@ -7,8 +7,6 @@
 #ifndef _PS_LEXER_INTERNAL_H
 #define _PS_LEXER_INTERNAL_H
 
-#include <stdbool.h>
-
 #include "ps_lexer.h"
 #include "ps_string.h"
 
@@ -27,7 +25,5 @@ bool ps_lexer_read_next_char(ps_lexer *lexer);
 bool ps_lexer_skip_whitespace_and_comments(ps_lexer *lexer);
 bool ps_lexer_read_number(ps_lexer *lexer);
 bool ps_lexer_read_char_or_string_value(ps_lexer *lexer);
-
-bool ps_lexer_append_char(ps_lexer *lexer, ps_string **string, char c);
 
 #endif /* _PS_LEXER_INTERNAL_H */

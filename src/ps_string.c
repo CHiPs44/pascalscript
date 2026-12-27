@@ -18,14 +18,13 @@
 
 ps_string *ps_string_alloc(ps_string_len max)
 {
-    size_t size = sizeof(ps_string) + (max + 1) * sizeof(ps_char);
+    size_t size = sizeof(ps_string) + max * sizeof(ps_char);
     ps_string *s = (ps_string *)ps_memory_malloc(PS_MEMORY_STRING, size);
     if (s == NULL)
         return NULL; // errno = ENOMEM
-    s->max = max;
-    s->len = 0;
+    s->len = max;
     // for now, ensure allocated memory is cleared
-    memset(s->str, '\0', max + 1);
+    memset(s->str, '\0', max);
 
     return s;
 }
@@ -87,29 +86,6 @@ ps_string *ps_string_create_char(ps_char c)
     s->str[0] = c;
     s->str[1] = '\0'; // null terminator
     s->len = 1;
-    return s;
-}
-
-ps_string *ps_string_grow(ps_string *s, ps_string_len len)
-{
-    assert(s != NULL);
-
-    // Does it already fit?
-    if (len < s->max)
-        return s;
-    // Grow to next multiple of 16
-    size_t max = (len + 16) & ~15;
-    // Cap?
-    if (max > PS_STRING_MAX_LEN)
-        max = PS_STRING_MAX_LEN;
-    // Realloc
-    size_t size = sizeof(ps_string) + (max + 1) * sizeof(ps_char);
-    s = (ps_string *)ps_memory_realloc(PS_MEMORY_STRING, s, size);
-    if (s == NULL)
-        return NULL; // errno = ENOMEM
-    // Length unchanged
-    s->max = (ps_string_len)max;
-
     return s;
 }
 

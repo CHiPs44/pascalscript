@@ -123,7 +123,7 @@ extern "C"
         PS_TOKEN_RIGHT_BRACKET = ']',     // "]"  array access: closing
         PS_TOKEN_RIGHT_PARENTHESIS = ')', // ")"  various uses: closing for expressions, function calls, etc.
         PS_TOKEN_SEMI_COLON = ';',        // ";"  various uses: end of statement, etc.
-        PS_TOKEN_SLASH = '/',             // "/"  division (real)
+        PS_TOKEN_SLASH = '/',             // "/"  division (real) (// begins a line comment)
         PS_TOKEN_STAR = '*',              // "*"  multiplication (integer or real)
         // 2 characters symbols: more than 0x7f to avoid conflict with single char tokens
         // ====================================================================================================c
@@ -145,7 +145,7 @@ extern "C"
         PS_TOKEN_SHR, // shift right
         PS_TOKEN_IN,  // _FUTURE_ in operator for sets, i.e. 1 in [1,2,3]
         // Reserved words: more than 0x8f to avoid conflict with 2 char symbols & operators
-        // ====================================================================================================c
+        // ====================================================================================================
         PS_TOKEN_PROGRAM = 0x90, // PROGRAM
         PS_TOKEN_CONST,          // Constant definition
         PS_TOKEN_TYPE,           // Type definition
@@ -192,6 +192,18 @@ extern "C"
         PS_TOKEN_MAX = UINT8_MAX
     } ps_token_type;
 
+#ifndef PS_TOKEN_STRING_MAX
+#define PS_TOKEN_STRING_MAX 512
+#endif
+#define PS_TOKEN_STRING_LEN (PS_TOKEN_STRING_MAX - 1)
+
+    /** @brief Fixed-length buffer for string literals */
+    typedef struct s_ps_token_string
+    {
+        ps_string_len len;                /** @brief current length */
+        ps_char str[PS_TOKEN_STRING_MAX]; /** @brief data itself */
+    } ps_token_string;
+
     /** @brief Token value, either identifier, integer, unsigned, real, char, boolean or string */
     typedef union u_ps_token_value
     {
@@ -201,19 +213,20 @@ extern "C"
         ps_real r;                /** @brief Real value             */
         ps_char c;                /** @brief Char value             */
         ps_boolean b;             /** @brief Boolean value          */
-        ps_string *s;             /** @brief String value           */
+        ps_token_string s;        /** @brief String value           */
     } ps_token_value;
 
-    /** @brief Token itself: type + value*/
+    /** @brief Token itself: type + value */
     typedef struct s_ps_token
     {
         ps_token_type type;
         ps_token_value value;
     } ps_token;
 
-#define PS_TOKEN_TYPE_SIZE sizeof(ps_token_type)
-#define PS_TOKEN_VALUE_SIZE sizeof(ps_token_value)
-#define PS_TOKEN_SIZE sizeof(ps_token)
+#define PS_TOKEN_TYPE_SIZEOF sizeof(ps_token_type)
+#define PS_TOKEN_STRING_SIZEOF sizeof(ps_token_string)
+#define PS_TOKEN_VALUE_SIZEOF sizeof(ps_token_value)
+#define PS_TOKEN_SIZEOF sizeof(ps_token)
 
     /** @brief Convert token type to string */
     char *ps_token_type_get_string(ps_token_type token_type, char *default_value);

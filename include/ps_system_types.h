@@ -33,21 +33,27 @@ extern "C"
     /** @brief character */
     typedef PS_CHAR ps_char;
 
+    /** @brief string ref type */
+    typedef PS_STRING_REF_TYPE ps_string_ref;
+
     /** @brief string length type */
     typedef PS_STRING_LEN_TYPE ps_string_len;
 
-    /** @brief string: max chars + actual length + string itself, zero terminated */
-    /** @note should be allocated as sizeof(max) + sizeof(len) + (max + 1) ps_chars */
+    /** @brief string: refernce count + length + string itself, *NOT* zero terminated */
+    /** @note allocated as sizeof(ref) + sizeof(len) + len * sizeof(ps_char) */
     typedef struct s_ps_string
     {
+        ps_string_ref ref; /** @brief reference count */
         ps_string_len max; /** @brief max length */
-        ps_string_len len; /** @brief actual length */
-        ps_char str[];     /** @brief string itself, zero terminated for C compatibility */
+        ps_string_len len; /** @brief length */
+        ps_char str[];     /** @brief string itself, *NOT* zero terminated */
     } ps_string;
 
-    typedef uint32_t ps_set[8]; /** @brief *FUTURE* Set of 32 * 8 = 256 bits */
-
+    /** @brief index in stack frame for variables */
     typedef PS_HANDLE ps_handle;
+
+    /** @brief *FUTURE* Set of 32 * 8 = 256 bits */
+    typedef uint32_t ps_set[8];
 
     /** @brief *FUTURE* pointer */
     typedef void *ps_pointer;
