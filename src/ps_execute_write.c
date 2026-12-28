@@ -35,7 +35,7 @@ static bool ps_execute_procedure_writestr_initialize(ps_interpreter *interpreter
 {
     const ps_ast_variable *variable_node = (ps_ast_variable *)procedure_call->args[0];
     ps_string_len max = variable_node->variable->value->type->value->data.t->def.s.max;
-    *buffer = ps_string_alloc(max);
+    *buffer = ps_string_alloc(max, NULL);
     if (*buffer == NULL)
         return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
     destination_value->type = variable_node->variable->value->type;

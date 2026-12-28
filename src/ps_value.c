@@ -284,7 +284,7 @@ static ps_error ps_value_copy_string(ps_string_heap *heap, const ps_value *from,
         return PS_ERROR_NONE;
     }
     ps_value_release_string(heap, to);
-    to->data.s = ps_string_heap_retain(heap, from->data.s);
+    to->data.s = ps_string_retain(from->data.s);
     if (to->data.s == NULL)
         return PS_ERROR_OUT_OF_MEMORY;
     return PS_ERROR_NONE;
@@ -346,7 +346,7 @@ ps_error ps_value_copy(const ps_value *from, ps_value *to, bool range_check, ps_
             ps_string *string = ps_string_create_char(from->data.c);
             if (string == NULL)
                 return PS_ERROR_OUT_OF_MEMORY;
-            to->data.s = ps_string_heap_retain(heap, string);
+            to->data.s = ps_string_retain(string);
             ps_string_free(string); // retain never takes ownership of its argument
             if (to->data.s == NULL)
                 return PS_ERROR_OUT_OF_MEMORY;

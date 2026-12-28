@@ -83,7 +83,7 @@ static size_t ps_string_heap_find(const ps_string_heap *heap, const ps_string *s
     {
         if (heap->data[index] == NULL)
             return SIZE_MAX; // empty slot: insertion stops at the first NULL
-        if (heap->data[index] == s || strcmp((char *)(heap->data[index]->str), (char *)s->str) == 0)
+        if (heap->data[index] == s || strcmp((char *)(heap->data[index]->str), (const char *)s->str) == 0)
             return index;
         index = (index + 1) % heap->size;
     } while (index != start);
@@ -150,14 +150,14 @@ bool ps_string_heap_grow(ps_string_heap *heap)
     size_t new_size = heap->size + heap->more;
     if (new_size <= old_size)
         return false;
-    ps_string *new_data = (ps_string *)ps_memory_calloc(PS_MEMORY_STRING, new_size, sizeof(ps_string));
+    ps_string **new_data = (ps_string *)ps_memory_calloc(PS_MEMORY_STRING, new_size, sizeof(ps_string *));
     if (new_data == NULL)
         return false;
     for (size_t i = 0; i < old_size; i++)
     {
         if (heap->data[i] == NULL)
             continue;
-        size_t index = ps_string_heap_get_hash_key((const char *)heap->data[i].str) % new_size;
+        size_t index = ps_string_heap_get_hash_key((const char *)heap->data[i]->str) % new_size;
         while (new_data[index] != NULL)
             index = (index + 1) % new_size;
         new_data[index] = heap->data[i];
@@ -204,7 +204,6 @@ bool ps_string_heap_free_string(ps_string_heap *heap, ps_string *s)
     if (ps_string_heap_debug)
         fprintf(stderr, "HEAP FREE STRING: %s %u/%u\n", (char *)s->str, s->len, s->max);
     heap->data[index] = ps_string_free(heap->data[index]);
-    heap->data[index]->ref = 0;
     heap->used -= 1;
     return true;
 }
@@ -213,7 +212,8 @@ ps_string_heap *ps_string_heap_alloc(size_t size, size_t more);
 
 void ps_string_heap_dump(FILE *f, const ps_string_heap *heap)
 {
-    f = f == NULL ? stderr : f;
+    if (f == NULL)
+        f = stderr;
     if (heap == NULL)
     {
         fprintf(f, "String Heap: (null)\n");
@@ -226,11 +226,12 @@ void ps_string_heap_dump(FILE *f, const ps_string_heap *heap)
     {
         for (size_t i = 0; i < heap->size; i++)
         {
-            if (heap->data[i] != NULL)
+            ps_string *string = heap->data[i];
+            if (string != NULL)
             {
                 used += 1;
-                fprintf(f, "  %08zu %08d %-100s max=%03u len=%03u\n", i, heap->data[i]->ref, (char *)heap->data[i]->str,
-                        heap->data[i]->max, heap->data[i]->len);
+                fprintf(f, "  %08zu %08d %-100s max=%03u len=%03u\n", i, string->ref, (char *)string->str, string->max,
+                        string->len);
             }
             else
             {
