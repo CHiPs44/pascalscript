@@ -4,20 +4,26 @@
     SPDX-License-Identifier: LGPL-3.0-or-later
 */
 
-#include <errno.h>
 #include <string.h>
 
 #include "ps_config.h"
 #include "ps_error.h"
 #include "ps_lexer_internal.h"
-#include "ps_string.h"
 
-static bool ps_lexer_append_quoted_char(ps_lexer *lexer, ps_token_string *string, unsigned int *pos, int c)
+static bool ps_lexer_append_string_char(ps_lexer *lexer, ps_token_string *string, ps_char c)
 {
-    if (string->len >= PS_TOKEN_STRING_MAX)
+    if (string->len >= PS_TOKEN_STRING_LEN)
         return ps_lexer_return_error(lexer, PS_ERROR_STRING_TOO_LONG, "Too many characters in string value");
     string->str[string->len] = c;
     string->len++;
+    string->str[string->len] = '\0';
+    return true;
+}
+
+static bool ps_lexer_append_quoted_char(ps_lexer *lexer, ps_token_string *string, unsigned int *pos, int c)
+{
+    if (!ps_lexer_append_string_char(lexer, string, (ps_char)c))
+        return false;
     *pos += 1;
     return true;
 }
@@ -54,7 +60,7 @@ static bool ps_lexer_read_quoted_string_character(ps_lexer *lexer, ps_token_stri
     return true;
 }
 
-static bool ps_lexer_read_quoted_string_content(ps_lexer *lexer, ps_string **string, unsigned int *pos)
+static bool ps_lexer_read_quoted_string_content(ps_lexer *lexer, ps_token_string *string, unsigned int *pos)
 {
     int current_char = '\0';
 
@@ -80,50 +86,29 @@ static bool ps_lexer_read_char_or_string_value_quote(ps_lexer *lexer)
 {
     int current_char = '\0';
     unsigned int pos = 0;
-    bool success = false;
-    ps_string *string = NULL;
+    ps_token_string string = {0};
 
-    string = ps_string_alloc(0);
-    if (string == NULL)
-    {
-        (void)ps_lexer_return_error(lexer, PS_ERROR_OUT_OF_MEMORY, "Cannot allocate string value");
-        goto cleanup;
-    }
     current_char = ps_buffer_peek_char(lexer->buffer);
     if (current_char == EOF)
-    {
-        (void)ps_lexer_return_error(lexer, PS_ERROR_EOF, "Unexpected end of file");
-        goto cleanup;
-    }
+        return ps_lexer_return_error(lexer, PS_ERROR_EOF, "Unexpected end of file");
     if (current_char != '\'')
-    {
-        (void)ps_lexer_return_error(lexer, PS_ERROR_UNEXPECTED_CHARACTER,
-                                    "Char or string value must start with a single quote");
-        goto cleanup;
-    }
+        return ps_lexer_return_error(lexer, PS_ERROR_UNEXPECTED_CHARACTER,
+                                     "Char or string value must start with a single quote");
     if (!ps_lexer_read_next_char(lexer))
-        goto cleanup;
+        return false;
     if (!ps_lexer_read_quoted_string_content(lexer, &string, &pos))
-        goto cleanup;
-    string->str[pos] = '\0';
+        return false;
     if (pos == 1)
     {
         lexer->current_token.type = PS_TOKEN_CHAR_VALUE;
-        lexer->current_token.value.c = string->str[0];
+        lexer->current_token.value.c = string.str[0];
     }
     else
     {
-        if (lexer->current_token.type == PS_TOKEN_STRING_VALUE && lexer->current_token.value.s != NULL)
-            (void)ps_string_free(lexer->current_token.value.s);
         lexer->current_token.type = PS_TOKEN_STRING_VALUE;
         lexer->current_token.value.s = string;
-        string = NULL;
     }
-    success = true;
-
-cleanup:
-    (void)ps_string_free(string);
-    return success;
+    return true;
 }
 
 static bool ps_lexer_read_char_value_caret(ps_lexer *lexer)
@@ -137,9 +122,6 @@ static bool ps_lexer_read_char_value_caret(ps_lexer *lexer)
     ADVANCE()
 
     current_char = ps_buffer_peek_char(lexer->buffer);
-
-    if (lexer->current_token.type == PS_TOKEN_STRING_VALUE && lexer->current_token.value.s != NULL)
-        lexer->current_token.value.s = ps_string_free(lexer->current_token.value.s);
 
     if (current_char >= '@' && current_char <= '_')
     {
@@ -170,8 +152,6 @@ static bool ps_lexer_read_char_value_hash(ps_lexer *lexer)
         return ps_lexer_return_error(lexer, PS_ERROR_UNEXPECTED_CHARACTER,
                                      "Expected a hash (#) character for char value");
     ADVANCE()
-    if (lexer->current_token.type == PS_TOKEN_STRING_VALUE && lexer->current_token.value.s != NULL)
-        lexer->current_token.value.s = ps_string_free(lexer->current_token.value.s);
     if (!ps_lexer_read_number(lexer))
         return false;
     if (lexer->current_token.type != PS_TOKEN_INTEGER_VALUE && lexer->current_token.type != PS_TOKEN_UNSIGNED_VALUE)
@@ -198,6 +178,7 @@ static bool ps_lexer_append_quoted_value(ps_lexer *lexer, ps_token *token, int *
         token->type = PS_TOKEN_STRING_VALUE;
         token->value.s.len = lexer->current_token.value.s.len;
         memcpy(token->value.s.str, lexer->current_token.value.s.str, lexer->current_token.value.s.len);
+        token->value.s.str[token->value.s.len] = '\0';
         *pos = token->value.s.len;
         return true;
     }
@@ -205,36 +186,41 @@ static bool ps_lexer_append_quoted_value(ps_lexer *lexer, ps_token *token, int *
     {
         if (lexer->current_token.type == PS_TOKEN_CHAR_VALUE)
         {
-            // 2 chars make a string of length 2
-            *pos = 2;
+            ps_char character = token->value.c;
             token->type = PS_TOKEN_STRING_VALUE;
-            token->value.s.str[0] = token->value.c;
+            token->value.s.len = 2;
+            token->value.s.str[0] = character;
             token->value.s.str[1] = lexer->current_token.value.c;
+            token->value.s.str[2] = '\0';
+            *pos = token->value.s.len;
             return true;
         }
+        ps_char character = token->value.c;
+        ps_string_len length = lexer->current_token.value.s.len + 1;
+        if (length > PS_TOKEN_STRING_LEN)
+            return ps_lexer_return_error(lexer, PS_ERROR_STRING_TOO_LONG, "Too many characters in string value");
         token->type = PS_TOKEN_STRING_VALUE;
-        token->value.s.len = 1;
-        token->value.s.str[0] = token->value.c;
-        *pos += 1;
+        token->value.s.len = length;
+        token->value.s.str[0] = character;
+        memcpy(token->value.s.str + 1, lexer->current_token.value.s.str, lexer->current_token.value.s.len);
+        token->value.s.str[length] = '\0';
+        *pos = length;
         return true;
     }
     if (lexer->current_token.type == PS_TOKEN_CHAR_VALUE)
     {
-        if (*pos >= (int)PS_STRING_MAX_LEN)
-            return ps_lexer_return_error(lexer, PS_ERROR_STRING_TOO_LONG, "Too many characters in string value");
-        ps_string *new = ps_string_append_char(token->value.s, lexer->current_token.value.c);
-        if (new == NULL)
-            return ps_lexer_return_error(lexer, ps_error_map_errno(), "APPEND_CHAR!");
-        token->value.s = new;
-        *pos += 1;
+        if (!ps_lexer_append_string_char(lexer, &token->value.s, lexer->current_token.value.c))
+            return false;
+        *pos = token->value.s.len;
         return true;
     }
     // 2 strings make a longer string (if it fits)
-    if (token->value.s.len + lexer->current_token.value.s.len > PS_TOKEN_STRING_MAX)
+    if (token->value.s.len + lexer->current_token.value.s.len > PS_TOKEN_STRING_LEN)
         return ps_lexer_return_error(lexer, PS_ERROR_STRING_TOO_LONG, "Too many characters in string value");
     memcpy(token->value.s.str + token->value.s.len, lexer->current_token.value.s.str, lexer->current_token.value.s.len);
     token->value.s.len += lexer->current_token.value.s.len;
-    *pos += token->value.s.len;
+    token->value.s.str[token->value.s.len] = '\0';
+    *pos = token->value.s.len;
     return true;
 }
 
@@ -253,22 +239,20 @@ static bool ps_lexer_append_escaped_value(ps_lexer *lexer, ps_token *token, int 
     }
     if (token->type == PS_TOKEN_CHAR_VALUE)
     {
+        ps_char character = token->value.c;
         token->type = PS_TOKEN_STRING_VALUE;
-        ps_string *new = ps_string_concat_chars(token->value.c, lexer->current_token.value.c);
-        if (new == NULL)
-            return ps_lexer_return_error(lexer, ps_error_map_errno(), "CONCAT_CHARS!");
-        token->value.s = new;
+        token->value.s.len = 2;
+        token->value.s.str[0] = character;
+        token->value.s.str[1] = lexer->current_token.value.c;
+        token->value.s.str[2] = '\0';
         *pos = 2;
         return true;
     }
     if (token->type == PS_TOKEN_STRING_VALUE)
     {
-        if (*pos >= (int)PS_STRING_MAX_LEN)
-            return ps_lexer_return_error(lexer, PS_ERROR_STRING_TOO_LONG, "Too many characters in string value");
-        ps_string *new = ps_string_append_char(token->value.s, lexer->current_token.value.c);
-        if (new == NULL)
-            return ps_lexer_return_error(lexer, ps_error_map_errno(), "APPEND_CHAR!");
-        token->value.s = new;
+        if (!ps_lexer_append_string_char(lexer, &token->value.s, lexer->current_token.value.c))
+            return false;
+        *pos = token->value.s.len;
         return true;
     }
     return false;
@@ -299,7 +283,8 @@ bool ps_lexer_read_char_or_string_value(ps_lexer *lexer)
 
     do
     {
-        if (!ps_lexer_read_char_or_string_component(lexer, &token, &pos, current_char))
+        if (!ps_lexer_read_char_or_string_component(lexer, &token, &pos, current_char) ||
+            !ps_lexer_skip_whitespace_and_comments(lexer))
             return false;
         current_char = ps_buffer_peek_char(lexer->buffer);
     } while (current_char != EOF && (current_char == '\'' || current_char == '^' || current_char == '#'));

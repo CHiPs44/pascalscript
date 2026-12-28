@@ -99,7 +99,9 @@ char *ps_token_dump_value(ps_token *token)
         break;
     case PS_TOKEN_STRING_VALUE:
         memset(string, 0, sizeof(string));
-        memcpy(string, (char *)token->value.s, sizeof(string) - 1);
+        size_t len = token->value.s.len > sizeof(string) - 1 ? sizeof(string) - 1 : token->value.s.len;
+        memcpy(string, token->value.s.str, len);
+        string[len] = '\0';
         snprintf(value, sizeof(value) - 1, "%04d: '%s'", token->type, string);
         break;
     case PS_TOKEN_IDENTIFIER:

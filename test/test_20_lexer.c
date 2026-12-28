@@ -186,14 +186,37 @@ static bool test_empty_string_plus_char(void)
         ok = ps_buffer_read_next_char(lexer->buffer);
     if (ok)
         ok = ps_lexer_read_token(lexer) && lexer->current_token.type == PS_TOKEN_STRING_VALUE &&
-             strcmp((char *)lexer->current_token.value.s->str, "POISON") == 0;
+             strcmp((char *)lexer->current_token.value.s.str, "POISON") == 0;
     if (ok)
         ok = ps_lexer_read_token(lexer) && lexer->current_token.type == PS_TOKEN_COMMA;
     if (ok)
         ok = ps_lexer_read_token(lexer) && lexer->current_token.type == PS_TOKEN_STRING_VALUE &&
-             strcmp((char *)lexer->current_token.value.s->str, "A") == 0;
+             strcmp((char *)lexer->current_token.value.s.str, "A") == 0;
     if (!ok)
         printf("TEST LEXER: ERROR empty string plus char should produce string \"A\"\n");
+
+    ps_lexer_free(lexer);
+    return ok;
+}
+
+static bool test_char_plus_char(void)
+{
+    char source[] = "#65#66";
+    ps_lexer *lexer = ps_lexer_alloc();
+    if (lexer == NULL)
+    {
+        printf("TEST LEXER: ERROR allocating lexer for char plus char\n");
+        return false;
+    }
+
+    bool ok = ps_buffer_load_string(lexer->buffer, source, sizeof(source) - 1);
+    if (ok)
+        ok = ps_buffer_read_next_char(lexer->buffer);
+    if (ok)
+        ok = ps_lexer_read_token(lexer) && lexer->current_token.type == PS_TOKEN_STRING_VALUE &&
+             lexer->current_token.value.s.len == 2 && strcmp((char *)lexer->current_token.value.s.str, "AB") == 0;
+    if (!ok)
+        printf("TEST LEXER: ERROR char plus char should produce string \"AB\"\n");
 
     ps_lexer_free(lexer);
     return ok;
@@ -238,7 +261,7 @@ static bool test_eof_token(void)
         ok = ps_lexer_read_token(lexer) && lexer->current_token.type == PS_TOKEN_IDENTIFIER;
     if (ok)
         ok = ps_lexer_read_token(lexer) && lexer->current_token.type == PS_TOKEN_STRING_VALUE &&
-             strcmp((char *)lexer->current_token.value.s->str, "abc") == 0;
+             strcmp((char *)lexer->current_token.value.s.str, "abc") == 0;
     if (ok)
         ok = ps_lexer_read_token(lexer) && lexer->current_token.type == PS_TOKEN_EOF && lexer->error == PS_ERROR_NONE;
     if (!ok)
@@ -290,6 +313,10 @@ int main(void)
 
     printf("================================================================================\n");
     if (!test_empty_string_plus_char())
+        goto failure;
+
+    printf("================================================================================\n");
+    if (!test_char_plus_char())
         goto failure;
 
     printf("================================================================================\n");
