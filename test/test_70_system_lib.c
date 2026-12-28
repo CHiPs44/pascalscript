@@ -1034,7 +1034,7 @@ static void test_ps_procedure_readstr(void)
 
     static const char *boolean_inputs[] = {"0", "-0", "1", "-2", "18446744073709551615", "TRUE", "FALSE"};
     static const bool boolean_results[] = {false, false, true, true, true, true, false};
-    input = ps_string_alloc(32);
+    input = ps_string_alloc(32, NULL);
     CHECK(input != NULL);
     if (input == NULL)
         return;
@@ -1080,7 +1080,7 @@ static void test_ps_procedure_writeln(void)
 
 static void test_ps_procedure_writestr(void)
 {
-    ps_string *buffer = ps_string_alloc(16);
+    ps_string *buffer = ps_string_alloc(16, NULL);
     CHECK(buffer != NULL);
     if (buffer == NULL)
         return;

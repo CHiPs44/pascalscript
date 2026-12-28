@@ -192,7 +192,7 @@ static inline bool ps_interpreter_allocate_string(ps_interpreter *interpreter, p
         PS_INTERPRETER_LOG(interpreter, PS_DEBUG_VERBOSE, "ALLOCATE STRING VARIABLE %s.%s", frame->block->name,
                            symbol->name)
         const ps_type_definition *type_def = ps_symbol_get_type_def(symbol);
-        ps_string *string_data = ps_string_alloc(type_def->def.s.max);
+        ps_string *string_data = ps_string_alloc(type_def->def.s.max, NULL);
         if (string_data == NULL)
             return ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_MEMORY,
                                                     "Could not allocate string data for %s.%s", frame->block->name,

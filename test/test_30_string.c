@@ -20,7 +20,7 @@ int main(void)
     bool failed = false;
 
     printf("TEST STRINGS: ALLOC\n");
-    ps_string *s = ps_string_alloc(PS_STRING_MAX_LEN);
+    ps_string *s = ps_string_alloc(PS_STRING_MAX_LEN, NULL);
     ps_string_debug(stdout, "s  ", s);
     ok = s != NULL && s->max == PS_STRING_MAX_LEN;
     printf("TEST STRINGS: ALLOC %s\n\n", ok ? "OK" : "FAILED!");

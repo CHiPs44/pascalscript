@@ -39,7 +39,7 @@ bool ps_procedure_read(ps_interpreter *interpreter, FILE *f, ps_value *value) //
         return ps_interpreter_set_error_message(interpreter, feof(input) ? PS_ERROR_EOF : PS_ERROR_READING_FILE,
                                                 "Failed to read value");
 
-    ps_string *buffer = ps_string_alloc(0);
+    ps_string *buffer = ps_string_alloc(0, NULL);
     if (buffer == NULL)
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_MEMORY, "Could not allocate read buffer");
 
@@ -160,7 +160,7 @@ static bool ps_procedure_readstr_string(ps_interpreter *interpreter, ps_string *
 {
     ps_string_len end = ps_procedure_readstr_token_end(s, pos);
     ps_string_len length = end - pos;
-    ps_string *string = ps_string_alloc(length);
+    ps_string *string = ps_string_alloc(length, NULL);
     if (string == NULL)
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_MEMORY,
                                                 "Could not allocate ReadStr string");

@@ -238,7 +238,7 @@ static bool ps_procedure_string_index(const ps_value *value, ps_string_len *resu
 
 static ps_string *ps_procedure_copy_string(const ps_string *source)
 {
-    ps_string *copy = ps_string_alloc(source->max);
+    ps_string *copy = ps_string_alloc(source->max, NULL);
     if (copy == NULL)
         return NULL;
     if (ps_string_set(copy, source->len, (const char *)source->str) == NULL)

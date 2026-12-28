@@ -30,10 +30,10 @@ extern "C"
      */
     typedef struct s_ps_string_heap
     {
-        size_t size;     /** @brief allocated count                   */
-        size_t used;     /** @brief currently used count              */
-        size_t more;     /** @brief amount added for each grow        */
-        ps_string *data; /** @brief the strings with reference counts */
+        size_t size;      /** @brief allocated count                   */
+        size_t used;      /** @brief currently used count              */
+        size_t more;      /** @brief amount added for each grow        */
+        ps_string **data; /** @brief the strings with reference counts */
     } ps_string_heap;
 
 #define PS_STRING_HEAP_SIZEOF sizeof(ps_string_heap)
