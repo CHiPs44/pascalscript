@@ -20,6 +20,27 @@
 #include "ps_type_definition.h"
 #include "ps_value.h"
 
+static char *ps_procedure_readstr_copy_token(ps_interpreter *interpreter, const ps_string *s, ps_string_len pos,
+                                             ps_string_len *token_length)
+{
+    ps_string_len end = pos;
+    while (end < s->len && !isspace((unsigned char)s->str[end]))
+        end += 1;
+
+    size_t length = end - pos;
+    if (token_length != NULL)
+        *token_length = (ps_string_len)length;
+    char *token = malloc(length + 1);
+    if (token == NULL)
+    {
+        ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_MEMORY, "Could not allocate ReadStr token");
+        return NULL;
+    }
+    memcpy(token, &s->str[pos], length);
+    token[length] = '\0';
+    return token;
+}
+
 /**
  * Execute system procedure Read(F, Value)
  */
@@ -100,43 +121,67 @@ bool ps_procedure_readln(ps_interpreter *interpreter, FILE *f, ps_value *value) 
 static bool ps_procedure_readstr_integer(ps_interpreter *interpreter, ps_string *s, ps_value *value, ps_string_len pos,
                                          ps_string_len *consumed)
 {
+    char *token = ps_procedure_readstr_copy_token(interpreter, s, pos, NULL);
+    if (token == NULL)
+        return false;
+
     errno = 0;
     char *end = NULL;
-    long long number = strtoll((char *)&s->str[pos], &end, 10);
-    if (errno == ERANGE || end == (char *)&s->str[pos] || number < PS_INTEGER_MIN || number > PS_INTEGER_MAX)
+    long long number = strtoll(token, &end, 10);
+    if (errno == ERANGE || end == token || number < PS_INTEGER_MIN || number > PS_INTEGER_MAX)
+    {
+        free(token);
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_TYPE_MISMATCH,
                                                 "Cannot read integer from ReadStr string");
+    }
     ps_value_set_integer(value, (ps_integer)number);
-    *consumed = (ps_string_len)(end - (char *)s->str);
+    *consumed = pos + (ps_string_len)(end - token);
+    free(token);
     return true;
 }
 
 static bool ps_procedure_readstr_unsigned(ps_interpreter *interpreter, ps_string *s, ps_value *value, ps_string_len pos,
                                           ps_string_len *consumed)
 {
+    char *token = ps_procedure_readstr_copy_token(interpreter, s, pos, NULL);
+    if (token == NULL)
+        return false;
+
     errno = 0;
     char *end = NULL;
-    unsigned long long number = strtoull((char *)&s->str[pos], &end, 10);
-    if (errno == ERANGE || end == (char *)&s->str[pos] || number > PS_UNSIGNED_MAX)
+    unsigned long long number = strtoull(token, &end, 10);
+    if (errno == ERANGE || end == token || number > PS_UNSIGNED_MAX)
+    {
+        free(token);
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_TYPE_MISMATCH,
                                                 "Cannot read unsigned integer from ReadStr string");
+    }
     ps_value_set_unsigned(value, (ps_unsigned)number);
-    *consumed = (ps_string_len)(end - (char *)s->str);
+    *consumed = pos + (ps_string_len)(end - token);
+    free(token);
     return true;
 }
 
 static bool ps_procedure_readstr_real(ps_interpreter *interpreter, ps_string *s, ps_value *value, ps_string_len pos,
                                       ps_string_len *consumed)
 {
+    char *token = ps_procedure_readstr_copy_token(interpreter, s, pos, NULL);
+    if (token == NULL)
+        return false;
+
     errno = 0;
     char *end = NULL;
-    double d = strtod((char *)&s->str[pos], &end);
-    if (errno == ERANGE || end == (char *)&s->str[pos])
+    double d = strtod(token, &end);
+    if (errno == ERANGE || end == token)
+    {
+        free(token);
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_TYPE_MISMATCH,
                                                 "Cannot read real from ReadStr string");
+    }
     ps_real number = (ps_real)d;
     ps_value_set_real(value, number);
-    *consumed = (ps_string_len)(end - (char *)s->str);
+    *consumed = pos + (ps_string_len)(end - token);
+    free(token);
     return true;
 }
 
@@ -178,36 +223,45 @@ static bool ps_procedure_readstr_string(ps_interpreter *interpreter, ps_string *
 static bool ps_procedure_readstr_boolean(ps_interpreter *interpreter, ps_string *s, ps_value *value, ps_string_len pos,
                                          ps_string_len *consumed)
 {
-    ps_string_len end = ps_procedure_readstr_token_end(s, pos);
-    ps_string_len length = end - pos;
-    char *token = (char *)&s->str[pos];
+    ps_string_len length = 0;
+    char *token = ps_procedure_readstr_copy_token(interpreter, s, pos, &length);
+    if (token == NULL)
+        return false;
     if (length == 4 && !strncasecmp(token, "TRUE", length))
         ps_value_set_boolean(value, true);
     else if (length == 5 && !strncasecmp(token, "FALSE", length))
         ps_value_set_boolean(value, false);
     else
     {
-        const char *token_end = (char *)&s->str[end];
         char *parsed_end = NULL;
         errno = 0;
         long long signed_number = strtoll(token, &parsed_end, 10);
-        if (parsed_end == token_end && parsed_end != token && errno != ERANGE)
+        if (parsed_end == token + length && parsed_end != token && errno != ERANGE)
             ps_value_set_boolean(value, signed_number != 0);
         else if (token[0] != '-')
         {
             errno = 0;
             unsigned long long unsigned_number = strtoull(token, &parsed_end, 10);
-            if (parsed_end == token_end && parsed_end != token && errno != ERANGE)
+            if (parsed_end == token + length && parsed_end != token && errno != ERANGE)
                 ps_value_set_boolean(value, unsigned_number != 0);
             else
-                return ps_interpreter_set_error_message(interpreter, PS_ERROR_TYPE_MISMATCH,
-                                                        "Cannot read boolean from '%.*s'", (int)length, token);
+            {
+                ps_interpreter_set_error_message(interpreter, PS_ERROR_TYPE_MISMATCH, "Cannot read boolean from '%.*s'",
+                                                 (int)length, token);
+                free(token);
+                return false;
+            }
         }
         else
-            return ps_interpreter_set_error_message(interpreter, PS_ERROR_TYPE_MISMATCH,
-                                                    "Cannot read boolean from '%.*s'", (int)length, token);
+        {
+            ps_interpreter_set_error_message(interpreter, PS_ERROR_TYPE_MISMATCH, "Cannot read boolean from '%.*s'",
+                                             (int)length, token);
+            free(token);
+            return false;
+        }
     }
-    *consumed = end;
+    *consumed = pos + length;
+    free(token);
     return true;
 }
 

@@ -55,6 +55,12 @@ static ps_value boolean_value(ps_boolean value) { return (ps_value){.type = &ps_
 
 static ps_value char_value(ps_char value) { return (ps_value){.type = &ps_system_char, .data.c = value}; }
 
+static bool string_equals(const ps_string *string, const char *expected)
+{
+    size_t expected_length = strlen(expected);
+    return string != NULL && string->len == expected_length && memcmp(string->str, expected, expected_length) == 0;
+}
+
 static void test_ps_functions_init(void)
 {
     ps_ast_block *block = ps_ast_create_block(0, 0, NULL, PS_AST_PROGRAM, "FUNCTIONS", ps_symbol_table_alloc(64, 4));
@@ -570,19 +576,19 @@ static void test_ps_function_concat(void)
 
     CHECK(ps_function_concat(interpreter, arguments, 3, &result) == PS_ERROR_NONE);
     CHECK(result.type == &ps_system_string);
-    CHECK(strcmp((char *)result.data.s->str, "Hello, World!") == 0);
-    ps_string_heap_release(string_heap, result.data.s);
+    CHECK(string_equals(result.data.s, "Hello, World!"));
+    ps_string_heap_free_string(string_heap, result.data.s);
 
     const ps_value *single_argument[1] = {&values[0]};
     CHECK(ps_function_concat(interpreter, single_argument, 1, &result) == PS_ERROR_NONE);
-    CHECK(strcmp((char *)result.data.s->str, "Hello") == 0);
-    ps_string_heap_release(string_heap, result.data.s);
+    CHECK(string_equals(result.data.s, "Hello"));
+    ps_string_heap_free_string(string_heap, result.data.s);
 
     ps_value character = char_value('!');
     const ps_value *mixed_arguments[2] = {&character, &values[0]};
     CHECK(ps_function_concat(interpreter, mixed_arguments, 2, &result) == PS_ERROR_NONE);
-    CHECK(strcmp((char *)result.data.s->str, "!Hello") == 0);
-    ps_string_heap_release(string_heap, result.data.s);
+    CHECK(string_equals(result.data.s, "!Hello"));
+    ps_string_heap_free_string(string_heap, result.data.s);
 
     ps_value invalid = integer_value(42);
     const ps_value *invalid_arguments[1] = {&invalid};
@@ -605,7 +611,7 @@ static void test_ps_function_lowercase(void)
     ps_value value = {.type = &ps_system_string, .data.s = text};
     ps_value result = {0};
     CHECK(ps_function_lowercase(interpreter, &value, &result) == PS_ERROR_NONE);
-    CHECK(result.type == &ps_system_string && strcmp((char *)result.data.s->str, "hello") == 0);
+    CHECK(result.type == &ps_system_string && string_equals(result.data.s, "hello"));
     value = char_value('Q');
     CHECK(ps_function_lowercase(interpreter, &value, &result) == PS_ERROR_NONE);
     CHECK(result.type == &ps_system_char && result.data.c == 'q');
@@ -621,7 +627,7 @@ static void test_ps_function_uppercase(void)
     ps_value value = {.type = &ps_system_string, .data.s = text};
     ps_value result = {0};
     CHECK(ps_function_uppercase(interpreter, &value, &result) == PS_ERROR_NONE);
-    CHECK(result.type == &ps_system_string && strcmp((char *)result.data.s->str, "HELLO") == 0);
+    CHECK(result.type == &ps_system_string && string_equals(result.data.s, "HELLO"));
     value = char_value('q');
     CHECK(ps_function_uppercase(interpreter, &value, &result) == PS_ERROR_NONE);
     CHECK(result.type == &ps_system_char && result.data.c == 'Q');
@@ -684,13 +690,13 @@ static void test_ps_function_copy(void)
 
     CHECK(ps_function_copy(interpreter, &source_value, &index, &count, &result) == PS_ERROR_NONE);
     CHECK(result.type == &ps_system_string);
-    CHECK(strcmp((char *)result.data.s->str, "ell") == 0);
-    ps_string_heap_release(string_heap, result.data.s);
+    CHECK(string_equals(result.data.s, "ell"));
+    ps_string_heap_free_string(string_heap, result.data.s);
 
     count = integer_value(0);
     CHECK(ps_function_copy(interpreter, &source_value, &index, &count, &result) == PS_ERROR_NONE);
     CHECK(result.data.s->len == 0);
-    ps_string_heap_release(string_heap, result.data.s);
+    ps_string_heap_free_string(string_heap, result.data.s);
 
     ps_value invalid_source = real_value(42.0);
     CHECK(ps_function_copy(interpreter, &invalid_source, &index, &count, &result) == PS_ERROR_EXPECTED_STRING);
@@ -882,8 +888,8 @@ static void test_ps_procedure_string_change(bool (*procedure)(ps_interpreter *, 
     ps_value result = {0};
     CHECK(ps_interpreter_get_variable_value(interpreter, variable, &result));
     CHECK(result.type == &ps_system_string);
-    CHECK(strcmp((char *)result.data.s->str, expected) == 0);
-    ps_string_heap_release(string_heap, result.data.s);
+    CHECK(string_equals(result.data.s, expected));
+    ps_string_release(result.data.s);
 
     CHECK(ps_interpreter_exit_frame(interpreter));
     ps_ast_free_node((ps_ast_node *)variable);

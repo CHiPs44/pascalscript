@@ -45,9 +45,7 @@ int main(void)
     }
 
     ok &= check(ps_string_heap_add(heap, alpha) == alpha && heap->used == 1, "ADD");
-    ok &= check(ps_string_heap_add(heap, alpha) == alpha &&
-                        heap->data[0].ref_count + heap->data[1].ref_count + heap->data[2].ref_count == 2,
-                "ADD SAME POINTER");
+    ok &= check(ps_string_heap_add(heap, alpha) == alpha && heap->used == 1 && alpha->ref == 2, "ADD SAME POINTER");
 
     ps_string *duplicate = ps_string_create("alpha");
     const ps_string *canonical = ps_string_heap_add(heap, duplicate);
@@ -129,31 +127,32 @@ int main(void)
     }
     ps_string_heap_free(removal_heap);
 
-    // Retain / release: ref counting on heap entries
+    // Repeated add / free: ref counting on heap entries
     ps_string_heap *ref_heap = ps_string_heap_alloc(4, 2);
     ps_string *r1 = ps_string_create("retained");
     ok &= check(ref_heap != NULL && r1 != NULL, "REF COUNT SETUP");
+    bool r1_added = false;
     if (ref_heap != NULL && r1 != NULL)
     {
-        // Retain of an unknown string adds a copy of it, the caller keeps owning it
-        ps_string *interned = ps_string_heap_retain(ref_heap, r1);
-        ok &= check(interned != NULL && interned != r1 && ref_heap->used == 1, "RETAIN ADDS");
-        ok &= check(interned != NULL && strcmp((char *)interned->str, "retained") == 0, "RETAIN CONTENT");
-        // Retain of a known string increments the ref count and returns the same pointer
-        ok &= check(ps_string_heap_retain(ref_heap, r1) == interned, "RETAIN KNOWN");
-        size_t used = ref_heap->used;
-        ok &= check(ps_string_heap_release(ref_heap, interned) == interned && ref_heap->used == used, "RELEASE KEEPS");
-        ok &= check(ps_string_heap_release(ref_heap, interned) == NULL && ref_heap->used == used - 1, "RELEASE FREES");
-        // Releasing an unknown (or already freed) string is a no-op, no dangling access
-        ok &= check(ps_string_heap_release(ref_heap, r1) == NULL, "RELEASE UNKNOWN");
-        errno = 0;
-        ok &= check(ps_string_heap_retain(NULL, r1) == NULL && errno == EINVAL, "RETAIN NULL HEAP");
-        ok &= check(ps_string_heap_retain(ref_heap, NULL) == NULL, "RETAIN NULL STRING");
-        ok &= check(ps_string_heap_release(NULL, r1) == NULL, "RELEASE NULL HEAP");
-        ok &= check(ps_string_heap_release(ref_heap, NULL) == NULL, "RELEASE NULL STRING");
+        r1_added = ps_string_heap_add(ref_heap, r1) == r1;
+        ok &= check(r1_added && ref_heap->used == 1, "ADD REF COUNT STRING");
+        if (r1_added)
+        {
+            ok &= check(ps_string_heap_add(ref_heap, r1) == r1 && r1->ref == 2, "ADD INCREMENTS REF COUNT");
+            ok &= check(ps_string_heap_free_string(ref_heap, r1) && r1->ref == 1 && ref_heap->used == 1,
+                        "FREE STRING DECREMENTS REF COUNT");
+
+            ps_string *unknown_ref = ps_string_create("unknown");
+            ok &= check(unknown_ref != NULL && !ps_string_heap_free_string(ref_heap, unknown_ref),
+                        "FREE UNKNOWN STRING");
+            ps_string_free(unknown_ref);
+            ok &= check(!ps_string_heap_free_string(NULL, r1), "FREE STRING NULL HEAP");
+            ok &= check(!ps_string_heap_free_string(ref_heap, NULL), "FREE STRING NULL VALUE");
+        }
     }
-    ps_string_free(r1);
     ps_string_heap_free(ref_heap);
+    if (!r1_added)
+        ps_string_free(r1);
 
     ok &= check(ps_string_heap_free(heap) == NULL, "FREE");
     printf("TEST STRING HEAP %s\n", ok ? "OK" : "FAILED!");

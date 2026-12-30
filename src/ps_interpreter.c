@@ -607,7 +607,7 @@ bool ps_interpreter_copy_value(ps_interpreter *interpreter, const ps_value *from
                        from == NULL || from->type == NULL ? "NULL!" : (const char *)from->type->name,
                        ps_value_get_debug_string(to),
                        to == NULL || to->type == NULL ? "NULL!" : (const char *)to->type->name);
-    ps_error error = ps_value_copy(from, to, interpreter->range_check, interpreter->string_heap);
+    ps_error error = ps_value_copy(from, to, interpreter->range_check);
     if (error == PS_ERROR_NONE)
         return true;
     if (error != PS_ERROR_TYPE_MISMATCH)

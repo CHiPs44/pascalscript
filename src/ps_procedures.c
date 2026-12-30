@@ -251,21 +251,10 @@ static ps_string *ps_procedure_copy_string(const ps_string *source)
 
 static bool ps_procedure_set_string(ps_interpreter *interpreter, const ps_ast_variable *variable, ps_string *string)
 {
-    ps_string *heap_string = ps_string_heap_add(interpreter->string_heap, string);
-    if (heap_string == NULL)
-    {
-        ps_string_free(string);
-        return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
-    }
-
-    ps_value value = {.allocated = false, .type = &ps_system_string, .data.s = heap_string};
-    if (!ps_interpreter_set_variable_value(interpreter, variable, &value))
-    {
-        ps_string_heap_release(interpreter->string_heap, heap_string);
-        return false;
-    }
-    ps_string_heap_release(interpreter->string_heap, heap_string);
-    return true;
+    ps_value value = {.allocated = false, .type = &ps_system_string, .data.s = string};
+    bool success = ps_interpreter_set_variable_value(interpreter, variable, &value);
+    ps_string_release(string);
+    return success;
 }
 
 bool ps_procedure_delete(ps_interpreter *interpreter, const ps_ast_variable *variable, const ps_value *index,
@@ -284,27 +273,30 @@ bool ps_procedure_delete(ps_interpreter *interpreter, const ps_ast_variable *var
     ps_string_len length = 0;
     if (!ps_procedure_string_index(index, &start) || !ps_procedure_string_index(count, &length))
     {
-        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        ps_string_release(target.data.s);
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_RANGE,
                                                 "Delete: Index and Count must be valid string lengths");
     }
     if (length == 0)
     {
-        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        ps_string_release(target.data.s);
         return true;
     }
     if (start < 1 || start > target.data.s->len)
     {
-        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        ps_string_release(target.data.s);
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_RANGE, "Delete: Index is out of range");
     }
 
     ps_string *string = ps_procedure_copy_string(target.data.s);
-    ps_string_heap_release(interpreter->string_heap, target.data.s);
+    ps_string_release(target.data.s);
     if (string == NULL)
         return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
-    ps_string_delete(string, start, length);
-    return ps_procedure_set_string(interpreter, variable, string);
+    ps_string *updated = ps_string_delete(string, start, length);
+    ps_string_release(string);
+    if (updated == NULL)
+        return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
+    return ps_procedure_set_string(interpreter, variable, updated);
 }
 
 bool ps_procedure_insert(ps_interpreter *interpreter, const ps_value *source, const ps_ast_variable *variable,
@@ -328,24 +320,24 @@ bool ps_procedure_insert(ps_interpreter *interpreter, const ps_value *source, co
     ps_string_len position = 0;
     if (!ps_procedure_string_index(index, &position))
     {
-        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        ps_string_release(target.data.s);
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_RANGE,
                                                 "Insert: Index must be a valid string length");
     }
     if (position < 1 || position > target.data.s->len + 1)
     {
-        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        ps_string_release(target.data.s);
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_OUT_OF_RANGE, "Insert: Index is out of range");
     }
     if (source->data.s->len > target.data.s->max - target.data.s->len)
     {
-        ps_string_heap_release(interpreter->string_heap, target.data.s);
+        ps_string_release(target.data.s);
         return ps_interpreter_set_error_message(interpreter, PS_ERROR_STRING_TOO_LONG,
                                                 "Insert: Result string is too long");
     }
 
     ps_string *string = ps_procedure_copy_string(target.data.s);
-    ps_string_heap_release(interpreter->string_heap, target.data.s);
+    ps_string_release(target.data.s);
     if (string == NULL)
         return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
     if (ps_string_insert_string(string, source->data.s, position) == NULL)

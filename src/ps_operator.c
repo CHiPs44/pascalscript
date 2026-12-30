@@ -13,7 +13,6 @@
 #include "ps_interpreter.h"
 #include "ps_operator.h"
 #include "ps_string.h"
-#include "ps_string_heap.h"
 #include "ps_system.h"
 #include "ps_token.h"
 #include "ps_type_definition.h"
@@ -200,9 +199,11 @@ static inline bool ps_string_ge(ps_string *a, ps_string *b) { return ps_string_c
 
 static bool ps_operator_add_string_result(ps_interpreter *interpreter, ps_value *result, ps_string *string)
 {
+    (void)interpreter;
+
     if (string == NULL)
         return false;
-    result->data.s = ps_string_heap_add(interpreter->string_heap, string);
+    result->data.s = ps_string_retain(string);
     if (result->data.s == NULL)
     {
         ps_string_free(string);

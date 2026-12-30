@@ -6,7 +6,6 @@
 
 #include <assert.h>
 #include <errno.h>
-#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,10 +24,10 @@ ps_string *ps_string_alloc(ps_string_len max, const ps_char *str)
     s->max = max;
     s->len = max;
     // for now, ensure allocated memory is cleared
-    memset(s->str, '\0', max);
+    memset(s->str, 0, max);
     if (str != NULL)
     {
-        memcpy(s->str, str, max * siezof(ps_char));
+        memcpy(s->str, str, max * sizeof(ps_char));
     }
     return s;
 }
@@ -53,8 +52,6 @@ ps_string *ps_string_set(ps_string *s, ps_string_len len, const char *z)
     s->len = len;
     if (z != NULL)
         memcpy(s->str, z, len);
-    // Be sure string is null terminated
-    s->str[len] = '\0';
 
     return s;
 }
@@ -87,9 +84,8 @@ ps_string *ps_string_create_char(ps_char c)
     ps_string *s = ps_string_alloc(1, NULL);
     if (s == NULL)
         return NULL; // errno = ENOMEM
-    s->str[0] = c;
-    s->str[1] = '\0'; // null terminator
     s->len = 1;
+    s->str[0] = c;
     return s;
 }
 
@@ -108,7 +104,6 @@ ps_string *ps_string_concat(const ps_string *a, const ps_string *b)
     }
     memcpy(c->str, a->str, a->len);
     memcpy(c->str + a->len, b->str, b->len);
-    c->str[len] = '\0'; // null terminate
     c->len = (ps_string_len)len;
     return c;
 }
@@ -118,28 +113,10 @@ ps_string *ps_string_concat_chars(ps_char a, ps_char b)
     ps_string *s = ps_string_alloc(2, NULL);
     if (s == NULL)
         return NULL; // errno = ENOMEM
+    s->len = 2;
     s->str[0] = a;
     s->str[1] = b;
-    s->str[2] = '\0'; // null terminate
-    s->len = 2;
     return s;
-}
-
-ps_string *ps_string_append(ps_string *a, const ps_string *b)
-{
-    size_t len = a->len + b->len;
-    if (len > PS_STRING_MAX_LEN)
-    {
-        errno = EINVAL;
-        return NULL;
-    }
-    ps_string *c = ps_string_grow(a, (ps_string_len)len);
-    if (c == NULL)
-        return NULL; // errno = ENOMEM
-    memcpy(c->str + c->len, b->str, b->len);
-    c->len = (ps_string_len)len;
-    c->str[len] = '\0';
-    return c;
 }
 
 ps_string *ps_string_append_char(ps_string *s, ps_char c)
@@ -152,25 +129,29 @@ ps_string *ps_string_append_char(ps_string *s, ps_char c)
         errno = EINVAL;
         return NULL;
     }
-    ps_string *t = ps_string_grow(s, (ps_string_len)len);
+    ps_string *t = ps_string_alloc((ps_string_len)len, NULL);
     if (t == NULL)
         return NULL; // errno = ENOMEM
     t->len = (ps_string_len)len;
+    memcpy(t->str, s->str, s->len * sizeof(ps_char));
     t->str[t->len - 1] = c;
-    t->str[t->len] = '\0';
+    ps_string_release(s);
 
     return t;
 }
 
-ps_string *ps_string_retain(const ps_string *s)
+ps_string *ps_string_retain(ps_string *s)
 {
+    assert(s != NULL);
     if (s->ref != PS_STRING_REF_PERM)
         s->ref += 1;
     return s;
 }
 
-ps_string *ps_string_release(const ps_string *s)
+ps_string *ps_string_release(ps_string *s)
 {
+    if (s == NULL)
+        return NULL;
     if (s->ref == PS_STRING_REF_PERM)
         return s;
     if (s->ref > 0)
@@ -180,26 +161,29 @@ ps_string *ps_string_release(const ps_string *s)
     return s;
 }
 
-ps_string *ps_string_copy(const ps_string *a, ps_string_len from, ps_string_len len)
+ps_string *ps_string_copy(const ps_string *a, ps_string_len start, ps_string_len length)
 {
-    // Past end?
-    if (from > a->len)
+    if (start < 1 || start > PS_STRING_MAX_LEN)
     {
-        // Empty result, no error
+        errno = EINVAL;
+        return NULL;
+    }
+    // Past end => Empty result, no error
+    if (start > a->len)
+    {
         ps_string *b = ps_string_alloc(0, NULL);
         if (b == NULL)
             return NULL; // errno = ENOMEM
         return b;
     }
     // Truncate?
-    if (from + len > a->len)
-        len = a->len - from;
-    ps_string *b = ps_string_alloc(len, NULL);
+    if (start + length > a->len)
+        length = a->len - start;
+    ps_string *b = ps_string_alloc(length, NULL);
     if (b == NULL)
         return NULL; // errno = ENOMEM
-    memcpy(b->str, &a->str[from - 1], len);
-    b->len = len;
-    b->str[len] = '\0';
+    memcpy(b->str, &a->str[start - 1], length);
+    b->len = length;
     return b;
 }
 
@@ -211,33 +195,53 @@ int ps_string_compare(ps_string *a, ps_string *b)
     return strcmp((char *)a->str, (char *)b->str);
 }
 
-ps_string_len ps_string_position(ps_string *needle, ps_string *haystack)
+ps_string_len ps_string_position(const ps_string *needle, const ps_string *haystack)
 {
-    const char *pos = strstr((char *)haystack->str, (char *)needle->str);
-    if (pos == NULL)
+    // Empty needle matches at the start (Pascal Pos behavior)
+    if (needle->len == 0)
+        return 1;
+    // Too long needle can't match haystack
+    if (needle->len > haystack->len)
         return 0;
-
-    return (ps_string_len)(pos - (char *)haystack->str + 1);
+    // Loop searching for needle
+    size_t last = (size_t)(haystack->len - needle->len);
+    size_t needle_bytes = (size_t)needle->len * sizeof(ps_char);
+    for (size_t i = 0; i <= last; i++)
+    {
+        if (memcmp(haystack->str + i, needle->str, needle_bytes) == 0)
+            return (ps_string_len)(i + 1); // Pascal positions are 1-based
+    }
+    // Not found
+    return 0;
 }
 
 ps_string *ps_string_delete(ps_string *s, ps_string_len index, ps_string_len count)
 {
+    // Valid index?
     if (index < 1 || index > s->len)
     {
-        errno = EINVAL;
+        errno = ERANGE;
         return NULL;
     }
     if (count == 0)
-        return s; // nothing to delete
-    if (index + count - 1 > s->len)
-    {
-        count = s->len - index + 1; // adjust count
-    }
-    memmove(&s->str[index - 1], &s->str[index - 1 + count], s->len - (index - 1 + count));
-    s->len -= count;
-    s->str[s->len] = '\0';
+        return ps_string_retain(s);
+    // Compute effective count
+    ps_string_len available = s->len - index + 1;
+    if (count > available)
+        count = available;
+    // Alloncate result
+    ps_string *t = ps_string_alloc(s->len - count, NULL);
+    if (t == NULL)
+        return NULL; // errno = ENOMEM
+    // Copy prefix
+    size_t prefix = (size_t)index - 1;
+    memcpy(t->str, s->str, prefix * sizeof(t->str[0]));
+    // Copy suffix
+    size_t suffix_offset = prefix + (size_t)count;
+    size_t suffix_len = (size_t)s->len - suffix_offset;
+    memcpy(t->str + prefix, s->str + suffix_offset, suffix_len * sizeof(t->str[0]));
 
-    return s;
+    return t;
 }
 
 ps_string *ps_string_insert_string(ps_string *source, const ps_string *s, ps_string_len index)
@@ -268,8 +272,6 @@ ps_string *ps_string_insert_string(ps_string *source, const ps_string *s, ps_str
     memcpy(&source->str[pos], s->str, s->len);
     // Update length
     source->len += s->len;
-    // Ensure null termination
-    source->str[source->len] = '\0';
 
     return source;
 }

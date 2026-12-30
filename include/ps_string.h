@@ -29,7 +29,7 @@ extern "C"
     ps_string *ps_string_free(ps_string *str);
 
     /**
-     * @brief Set existing string to new value if length fits (no grow)
+     * @brief OBSOLETE Set existing string to new value if length fits (no grow)
      * @return input string or NULL if len > max
      */
     ps_string *ps_string_set(ps_string *s, ps_string_len len, const char *z);
@@ -50,11 +50,16 @@ extern "C"
     ps_string *ps_string_create_char(ps_char c);
 
     /**
-     * @brief Grow string up to len chars upper rounded to next multiple of 16
-     * @example ps_string_grow(s, 23) will round max length to (23 + 16) & ~&15 => 39 & ~15 => 32
-     * @return reallocated string if OK else NULL (check errno for ENOMEM or EINVAL)
+     * @brief Retain a string by incrementing its reference count
+     * @return The retained string
      */
-    ps_string *ps_string_grow(ps_string *s, ps_string_len len);
+    ps_string *ps_string_retain(ps_string *s);
+
+    /**
+     * @brief Release a string by decrementing its reference count
+     * @return NULL when the string is freed, otherwise the string
+     */
+    ps_string *ps_string_release(ps_string *s);
 
     /**
      * @brief Concatenate two strings into another one if lengths are OK
@@ -69,13 +74,6 @@ extern "C"
      * @return Newly allocated string or NULL (check errno for ENOMEM)
      */
     ps_string *ps_string_concat_chars(ps_char a, ps_char b);
-
-    /**
-     * @brief Append string b to string a, growing it if necessary
-     * @example ps_string_append("ABC", "DEF") => "ABCDEF"
-     * @return a (or reallocated a) or NULL if error
-     */
-    ps_string *ps_string_append(ps_string *a, const ps_string *b);
 
     /**
      * @brief Append char to string, growing it if necessary
@@ -105,14 +103,14 @@ extern "C"
      * @example ps_string_position("CDEFG", "ABCDEFGHI") => 3
      * @return Position of substring in string or 0 if not found
      */
-    ps_string_len ps_string_position(ps_string *substr, ps_string *s);
+    ps_string_len ps_string_position(const ps_string *substr, const ps_string *s);
 
     /**
      * @brief Get length of string, cf. https://www.freepascal.org/docs-html/rtl/system/length.html
      * @example ps_string_length('ABCDEFGHI') => 9
      * @return Current length of string
      */
-    ps_string_len ps_string_length(ps_string *s);
+    ps_string_len ps_string_length(const ps_string *s);
 
     /**
      * @brief Delete chars from a string, cf. https://www.freepascal.org/docs-html/rtl/system/delete.html

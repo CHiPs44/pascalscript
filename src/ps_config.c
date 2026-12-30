@@ -38,25 +38,45 @@
 #define PS_COMPILER_VERSION "UNKNOWN"
 #endif
 #endif
+
+#if defined(__x86_64__)
+#define PS_CPU_ARCH "x86_64"
+#elif defined(__i386__)
+#define PS_CPU_ARCH "x86"
+#elif defined(__aarch64__)
+#define PS_CPU_ARCH "aarch64"
+#elif defined(__arm__)
+#define PS_CPU_ARCH "ARM"
+#elif defined(__riscv)
+#define PS_CPU_ARCH "RISC-V"
+#else
+#define PS_CPU_ARCH "UNKNOWN"
+#endif
+
 #if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
 #define PS_BYTE_ORDER "LITTLE_ENDIAN"
 #else
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
 #define PS_BYTE_ORDER "BIG_ENDIAN"
+#else
+#define PS_BYTE_ORDER "UNKNOWN"
+#endif
 #endif
 
 void ps_config_report(FILE *output)
 {
     if (output == NULL)
         output = stderr;
-    //               1         2         3         4         5         6         7         8
-    //      12345678901234567890123456789012345678901234567890123456789012345678901234567890
-    //                 1         2         3         4         5         6         7
-    //      ┃ 1234567890123456789012345678901234567890123456789012345678901234567890123456 ┃
-    //      ┃ 123456789012345678901234567890123456 ┃ 1234567890123456789012345678901234567 ┃
+    //                        1         2         3         4         5         6         7         8
+    //               12345678901234567890123456789012345678901234567890123456789012345678901234567890
+    //                          1         2         3         4         5         6         7
+    //               ┃ 1234567890123456789012345678901234567890123456789012345678901234567890123456 ┃
+    //               ┃ 123456789012345678901234567890123456 ┃ 1234567890123456789012345678901234567 ┃
     fprintf(output, "┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓\n");
-    fprintf(output, "┃ *** COMPILER ***                                                             ┃\n");
+    fprintf(output, "┃ *** COMPILER, CPU ARCH & BYTE ORDER ***                                      ┃\n");
     fprintf(output, "┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n");
     REPORT_FORMAT(PS_COMPILER_VERSION, "s");
+    REPORT_FORMAT(PS_CPU_ARCH, "s");
     REPORT_FORMAT(PS_BYTE_ORDER, "s");
     REPORT_SECTION("*** PASCALSCRIPT CONFIGURATION ***");
     REPORT_FORMAT(PS_VERSION, "s");
@@ -92,6 +112,8 @@ void ps_config_report(FILE *output)
     REPORT_FORMAT(PS_CHAR_SIZE, FMT_SIZE);
     REPORT_FORMAT(PS_CHAR_MAX, "u");
     REPORT_SECTION("*** STRING ***");
+    REPORT_STRING(PS_STRING_REF_TYPE);
+    REPORT_FORMAT(PS_STRING_REF_PERM, FMT_SIZE);
     REPORT_STRING(PS_STRING_LEN_TYPE);
     REPORT_FORMAT(PS_STRING_MAX_LEN, PS_STRING_SIZE_FMT_10);
     REPORT_FORMAT(PS_STRING_SIZE, FMT_SIZE);

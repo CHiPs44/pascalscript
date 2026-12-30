@@ -41,9 +41,7 @@ ps_value *ps_value_free(ps_value *value)
     case PS_TYPE_UNKNOWN:
         return NULL;
     case PS_TYPE_STRING:
-        // will be released from string heap
-        // ps_string_free(value->data.s);
-        value->data.s = NULL;
+        ps_string_release(value->data.s);
         break;
     case PS_TYPE_ARRAY:
         ps_array_free_data(value->data.a);
@@ -244,119 +242,119 @@ ps_error ps_value_copy_unsigned(const ps_value *from, ps_value *to, bool range_c
 
 ps_error ps_value_copy_integer_to_unsigned(const ps_value *from, ps_value *to, bool range_check)
 {
-    if (range_check && from->data.i < 0)
-        return PS_ERROR_OUT_OF_RANGE;
-    if (range_check && ps_value_get_type(to) == PS_TYPE_SUBRANGE &&
-        ((ps_unsigned)from->data.i < to->type->value->data.t->def.g.u.min ||
-         (ps_unsigned)from->data.i > to->type->value->data.t->def.g.u.max))
-        return PS_ERROR_OUT_OF_RANGE;
+    if (range_check)
+    {
+        if (from->data.i < 0)
+            return PS_ERROR_OUT_OF_RANGE;
+        if (ps_value_get_type(to) == PS_TYPE_SUBRANGE &&
+            ((ps_unsigned)from->data.i < to->type->value->data.t->def.g.u.min ||
+             (ps_unsigned)from->data.i > to->type->value->data.t->def.g.u.max))
+            return PS_ERROR_OUT_OF_RANGE;
+    }
     to->data.u = (ps_unsigned)from->data.i;
     return PS_ERROR_NONE;
 }
 
 ps_error ps_value_copy_unsigned_to_integer(const ps_value *from, ps_value *to, bool range_check)
 {
-    if (range_check && from->data.u > PS_INTEGER_MAX)
-        return PS_ERROR_OUT_OF_RANGE;
-    if (range_check && ps_value_get_type(to) == PS_TYPE_SUBRANGE &&
-        ((ps_integer)from->data.u < to->type->value->data.t->def.g.i.min ||
-         (ps_integer)from->data.u > to->type->value->data.t->def.g.i.max))
-        return PS_ERROR_OUT_OF_RANGE;
+    if (range_check)
+    {
+        if (from->data.u > PS_INTEGER_MAX)
+            return PS_ERROR_OUT_OF_RANGE;
+        if (ps_value_get_type(to) == PS_TYPE_SUBRANGE &&
+            ((ps_integer)from->data.u < to->type->value->data.t->def.g.i.min ||
+             (ps_integer)from->data.u > to->type->value->data.t->def.g.i.max))
+            return PS_ERROR_OUT_OF_RANGE;
+    }
     to->data.i = (ps_integer)from->data.u;
     return PS_ERROR_NONE;
 }
 
-/** @brief Release the string currently owned by a value, according to its ownership flag */
-static void ps_value_release_string(ps_string_heap *heap, ps_value *value)
-{
-    value->data.s = ps_string_heap_release(heap, value->data.s);
-}
-
-/** @brief Copy a string value into "to", routing it through the string heap (retain semantics) */
-static ps_error ps_value_copy_string(ps_string_heap *heap, const ps_value *from, ps_value *to)
+/** @brief Copy a "from" string value into "to" */
+static ps_error ps_value_copy_string(const ps_value *from, ps_value *to)
 {
     assert(from->data.s != NULL);
-    if (heap == NULL)
-    {
-        // Legacy mode without heap: share the pointer like before the heap existed,
-        // the caller manages ownership (compiler, parser and array paths)
-        to->data = from->data;
-        return PS_ERROR_NONE;
-    }
-    ps_value_release_string(heap, to);
+    if (to->data.s != NULL)
+        ps_string_release(to->data.s);
     to->data.s = ps_string_retain(from->data.s);
-    if (to->data.s == NULL)
-        return PS_ERROR_OUT_OF_MEMORY;
     return PS_ERROR_NONE;
 }
 
-ps_error ps_value_copy(const ps_value *from, ps_value *to, bool range_check, ps_string_heap *heap)
+ps_error ps_value_copy(const ps_value *from, ps_value *to, bool range_check)
 {
+    assert(from != NULL);
+    assert(to != NULL);
+
     ps_value_type from_base = ps_value_get_base(from);
     ps_value_type to_base = ps_value_get_base(to);
+
     // If destination type is not set, set it to source type
     if (to->type == &ps_system_none || to_base == PS_TYPE_UNKNOWN)
+    {
         to->type = from->type;
+        to_base = from_base;
+    }
+
     // Same value type, just copy value
     if (from->type == to->type)
     {
         // String: retain (or add) the heap entry, never share the raw pointer
         if (from_base == PS_TYPE_STRING && to_base == PS_TYPE_STRING)
-            return ps_value_copy_string(heap, from, to);
+            return ps_value_copy_string(from, to);
         if (from_base == PS_TYPE_ARRAY && to_base == PS_TYPE_ARRAY)
             return PS_ERROR_NOT_IMPLEMENTED;
         to->data = from->data;
         return PS_ERROR_NONE;
     }
+
     // Enum can only be copied to exact same enum type
     if (ps_value_get_type(from) == PS_TYPE_ENUM)
         return PS_ERROR_TYPE_MISMATCH;
+
     // Char => Char? (subrange)
     if (from_base == PS_TYPE_CHAR && to_base == PS_TYPE_CHAR)
         return ps_value_copy_char(from, to, range_check);
+
     // Integer => Integer? (subrange)
     if (from_base == PS_TYPE_INTEGER && to_base == PS_TYPE_INTEGER)
         return ps_value_copy_integer(from, to, range_check);
+
     // Unsigned => Unsigned? (subrange)
     if (from_base == PS_TYPE_UNSIGNED && to_base == PS_TYPE_UNSIGNED)
         return ps_value_copy_unsigned(from, to, range_check);
+
     // Integer => Unsigned?
     if (from_base == PS_TYPE_INTEGER && to_base == PS_TYPE_UNSIGNED)
         return ps_value_copy_integer_to_unsigned(from, to, range_check);
+
     // Unsigned => Integer?
     if (from_base == PS_TYPE_UNSIGNED && to_base == PS_TYPE_INTEGER)
         return ps_value_copy_unsigned_to_integer(from, to, range_check);
+
     // Integer => Real? (no range check needed, as real can hold all integer values)
     if (from_base == PS_TYPE_INTEGER && to_base == PS_TYPE_REAL)
     {
         to->data.r = (ps_real)from->data.i;
         return PS_ERROR_NONE;
     }
+
     // Unsigned => Real? (no range check needed, as real can hold all unsigned values)
     if (from_base == PS_TYPE_UNSIGNED && to_base == PS_TYPE_REAL)
     {
         to->data.r = (ps_real)from->data.u;
         return PS_ERROR_NONE;
     }
+
+    // Char => String?
     if (from_base == PS_TYPE_CHAR && to_base == PS_TYPE_STRING)
     {
-        if (heap != NULL)
-        {
-            ps_value_release_string(heap, to);
-            ps_string *string = ps_string_create_char(from->data.c);
-            if (string == NULL)
-                return PS_ERROR_OUT_OF_MEMORY;
-            to->data.s = ps_string_retain(string);
-            ps_string_free(string); // retain never takes ownership of its argument
-            if (to->data.s == NULL)
-                return PS_ERROR_OUT_OF_MEMORY;
-        }
-        else
-        {
-            to->data.s = ps_string_create_char(from->data.c);
-            if (to->data.s == NULL)
-                return PS_ERROR_OUT_OF_MEMORY;
-        }
+        // Release old value
+        if (to->data.s != NULL)
+            ps_string_release(to->data.s);
+        // Set new value
+        to->data.s = ps_string_create_char(from->data.c);
+        if (to->data.s == NULL)
+            return PS_ERROR_OUT_OF_MEMORY;
         return PS_ERROR_NONE;
     }
     return PS_ERROR_TYPE_MISMATCH;
@@ -549,22 +547,7 @@ char *ps_value_to_string(const ps_value *value, bool debug, int16_t width, int16
         CHAR_VALUE
         break;
     case PS_TYPE_STRING:
-        // STRING_VALUE
-        if (debug)
-        {
-            if (value->data.s > (ps_string *)1000)
-                snprintf(buffer, sizeof(buffer), "***String(%d) / %p***",
-                         value->data.s != NULL ? value->data.s->max : 0,
-                         value->data.s != NULL ? value->data.s->str : NULL);
-            else
-                snprintf(buffer, sizeof(buffer), "***String: handle=%d***", value->data.h);
-        }
-        else
-        {
-            const char *string_value1 = value->data.s != NULL ? (const char *)value->data.s->str : NULL;
-            const char *string_value2 = string_value1 != NULL ? string_value1 : "?NULL?";
-            snprintf(buffer, sizeof(buffer), "%s", (value->data.s < (ps_string *)1000) ? "?VAR?" : string_value2);
-        }
+        STRING_VALUE
         break;
     case PS_TYPE_EXECUTABLE:
         EXECUTABLE_VALUE
