@@ -2,8 +2,6 @@
 
 NB: this project has no link with [RemObjects Pascal Script](https://github.com/remobjects/pascalscript).
 
-As of 2026-12-29, I will sign all commits with my GPG key.
-
 ## Introduction
 
 `PascalScript` is a Turbo Pascal inspired **interpreted** language written in C ([C23](<https://en.wikipedia.org/wiki/C23_(C_standard_revision)>)), with an handmade lexer and parser.
