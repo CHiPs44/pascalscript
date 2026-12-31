@@ -26,7 +26,6 @@ extern "C"
 
     /**
      * @brief String heap to make string constants unique instead of duplicating them.
-     *        It saves a lot of memory for string constants used in loops.
      */
     typedef struct s_ps_string_heap
     {
@@ -38,18 +37,57 @@ extern "C"
 
 #define PS_STRING_HEAP_SIZEOF sizeof(ps_string_heap)
 
+    /**
+     * @brief Allocate a string heap.
+     * @param size Initial number of string slots.
+     * @param more Number of slots to add when the heap grows.
+     * @return The allocated heap, or NULL on allocation failure.
+     */
     ps_string_heap *ps_string_heap_alloc(size_t size, size_t more);
 
+    /**
+     * @brief Free a string heap and its contents.
+     * @param heap Heap to free; may be NULL.
+     * @return NULL.
+     */
     ps_string_heap *ps_string_heap_free(ps_string_heap *heap);
 
+    /**
+     * @brief Add a string to the heap, reusing an existing equal string when possible.
+     * @param heap Heap to add the string to.
+     * @param s String to add.
+     * @return The string stored in the heap, or NULL on failure.
+     */
     ps_string *ps_string_heap_add(ps_string_heap *heap, ps_string *s);
 
+    /**
+     * @brief Create a string and add it to the heap.
+     * @param heap Heap to add the string to.
+     * @param z Null-terminated string to create.
+     * @return The string stored in the heap, or NULL on failure.
+     */
     ps_string *ps_string_heap_create(ps_string_heap *heap, const char *z);
 
+    /**
+     * @brief Increase the heap's capacity.
+     * @param heap Heap to grow.
+     * @return true on success, false on failure.
+     */
     bool ps_string_heap_grow(ps_string_heap *heap);
 
+    /**
+     * @brief Remove a string from the heap.
+     * @param heap Heap containing the string.
+     * @param s String to remove.
+     * @return true if the string was removed, false otherwise.
+     */
     bool ps_string_heap_free_string(ps_string_heap *heap, ps_string *s);
 
+    /**
+     * @brief Write a description of the heap to a stream.
+     * @param f Stream to write to.
+     * @param heap Heap to describe.
+     */
     void ps_string_heap_dump(FILE *f, const ps_string_heap *heap);
 
 #ifdef __cplusplus

@@ -123,7 +123,7 @@ static size_t ps_string_heap_add_internal(ps_string_heap *heap, ps_string *s)
         if (heap->data[index] == NULL)
         {
             heap->data[index] = s;
-            heap->data[index]->ref = 1;
+            heap->data[index]->ref = PS_STRING_REF_PERM;
             heap->used++;
             if (debug)
                 fprintf(stderr, "ps_string_heap_create: created string '%.*s' at index %zu\n", (int)s->len, s->str,
@@ -132,7 +132,6 @@ static size_t ps_string_heap_add_internal(ps_string_heap *heap, ps_string *s)
         }
         if (ps_string_heap_strings_equal(heap->data[index], s))
         {
-            heap->data[index]->ref += 1;
             if (debug)
                 fprintf(stderr, "ps_string_heap_create: found string '%.*s' at index %zu, ref_count=%d\n",
                         (int)heap->data[index]->len, heap->data[index]->str, index, heap->data[index]->ref);
@@ -211,8 +210,6 @@ bool ps_string_heap_free_string(ps_string_heap *heap, ps_string *s)
     heap->used -= 1;
     return true;
 }
-
-ps_string_heap *ps_string_heap_alloc(size_t size, size_t more);
 
 void ps_string_heap_dump(FILE *f, const ps_string_heap *heap)
 {
