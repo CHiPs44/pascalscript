@@ -49,7 +49,7 @@ int main(void)
     printf("TEST STRINGS: SUBSTRING\n");
     ps_string *s4 = ps_string_copy(s, 11, 5);
     ps_string_debug(stdout, "s4 ", s4);
-    ok = s4 != NULL && 0 == strcmp((char *)s4->str, "Brown");
+    ok = s4 != NULL && s4->len == 5 && memcmp(s4->str, "Brown", s4->len) == 0;
     printf("TEST STRINGS: SUBSTRING %s\n\n", ok ? "OK" : "FAILED!");
     failed = failed || !ok;
 
