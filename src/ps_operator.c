@@ -190,25 +190,18 @@ bool ps_operator_unary_eval(ps_interpreter *interpreter, const ps_value *value, 
     }                                                                                                                  \
     else
 
-static inline bool ps_string_eq(ps_string *a, ps_string *b) { return ps_string_compare(a, b) == 0; }
-static inline bool ps_string_ne(ps_string *a, ps_string *b) { return ps_string_compare(a, b) != 0; }
-static inline bool ps_string_lt(ps_string *a, ps_string *b) { return ps_string_compare(a, b) < 0; }
-static inline bool ps_string_le(ps_string *a, ps_string *b) { return ps_string_compare(a, b) <= 0; }
-static inline bool ps_string_gt(ps_string *a, ps_string *b) { return ps_string_compare(a, b) > 0; }
-static inline bool ps_string_ge(ps_string *a, ps_string *b) { return ps_string_compare(a, b) >= 0; }
+static inline bool ps_string_eq(const ps_string *a, const ps_string *b) { return ps_string_compare(a, b) == 0; }
+static inline bool ps_string_ne(const ps_string *a, const ps_string *b) { return ps_string_compare(a, b) != 0; }
+static inline bool ps_string_lt(const ps_string *a, const ps_string *b) { return ps_string_compare(a, b) < 0; }
+static inline bool ps_string_le(const ps_string *a, const ps_string *b) { return ps_string_compare(a, b) <= 0; }
+static inline bool ps_string_gt(const ps_string *a, const ps_string *b) { return ps_string_compare(a, b) > 0; }
+static inline bool ps_string_ge(const ps_string *a, const ps_string *b) { return ps_string_compare(a, b) >= 0; }
 
-static bool ps_operator_add_string_result(ps_interpreter *interpreter, ps_value *result, ps_string *string)
+static bool ps_operator_add_string_result(ps_value *result, ps_string *string)
 {
-    (void)interpreter;
-
     if (string == NULL)
         return false;
-    result->data.s = ps_string_retain(string);
-    if (result->data.s == NULL)
-    {
-        ps_string_free(string);
-        return false;
-    }
+    result->data.s = string;
     return true;
 }
 
@@ -252,7 +245,7 @@ bool ps_operator_binary_eval(ps_interpreter *interpreter, const ps_value *a, // 
         s = ps_string_concat_chars(a->data.c, b->data.c);
         if (s == NULL)
             return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
-        if (!ps_operator_add_string_result(interpreter, result, s))
+        if (!ps_operator_add_string_result(result, s))
             return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
         r = PS_TYPE_STRING;
     }
@@ -265,7 +258,7 @@ bool ps_operator_binary_eval(ps_interpreter *interpreter, const ps_value *a, // 
         ps_string_free(s);
         if (concat == NULL)
             return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
-        if (!ps_operator_add_string_result(interpreter, result, concat))
+        if (!ps_operator_add_string_result(result, concat))
             return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
         r = PS_TYPE_STRING;
     }
@@ -278,7 +271,7 @@ bool ps_operator_binary_eval(ps_interpreter *interpreter, const ps_value *a, // 
         ps_string_free(s);
         if (concat == NULL)
             return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
-        if (!ps_operator_add_string_result(interpreter, result, concat))
+        if (!ps_operator_add_string_result(result, concat))
             return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
         r = PS_TYPE_STRING;
     }
@@ -290,7 +283,7 @@ bool ps_operator_binary_eval(ps_interpreter *interpreter, const ps_value *a, // 
             ps_string_free(s);
             return ps_interpreter_return_false(interpreter, PS_ERROR_STRING_TOO_LONG);
         }
-        if (!ps_operator_add_string_result(interpreter, result, s))
+        if (!ps_operator_add_string_result(result, s))
             return ps_interpreter_return_false(interpreter, PS_ERROR_OUT_OF_MEMORY);
         r = PS_TYPE_STRING;
     }

@@ -57,7 +57,9 @@ static ps_value char_value(ps_char value) { return (ps_value){.type = &ps_system
 
 static bool string_equals(const ps_string *string, const char *expected)
 {
-    size_t expected_length = strnlen(expected, PS_STRING_MAX_LEN + 1);
+    // strnlen() is not standard, so simulate it
+    const char *terminator = memchr(expected, '\0', PS_STRING_MAX_LEN + 1);
+    size_t expected_length = terminator == NULL ? PS_STRING_MAX_LEN + 1 : (size_t)(terminator - expected);
     return string != NULL && string->len == expected_length && memcmp(string->str, expected, expected_length) == 0;
 }
 

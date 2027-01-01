@@ -17,8 +17,15 @@
 #include "ps_operator.h"
 #include "ps_symbol.h"
 #include "ps_symbol_table.h"
+#include "ps_string.h"
 #include "ps_type_definition.h"
 #include "ps_value.h"
+
+static void ps_execute_statement_release_value(ps_value *value)
+{
+    if (ps_value_is_string(value))
+        value->data.s = ps_string_release(value->data.s);
+}
 
 bool ps_execute_statement_list(ps_interpreter *interpreter, const ps_ast_statement_list *statement_list)
 {
@@ -108,13 +115,20 @@ bool ps_execute_assignment(ps_interpreter *interpreter, const ps_ast_assignment 
                                .value.type = expected_type,
                                .value.data = {0}};
     if (!ps_evaluate_expression(interpreter, assignment->expression, &value_node))
+    {
+        ps_execute_statement_release_value(&value_node.value);
         return false; // line & column of error set when evaluating expression
+    }
     ps_value value = {.allocated = false, .type = expected_type, .data = {0}};
-    if (!ps_interpreter_copy_value(interpreter, &value_node.value, &value))
+    bool copied = ps_interpreter_copy_value(interpreter, &value_node.value, &value);
+    ps_execute_statement_release_value(&value_node.value);
+    if (!copied)
         goto error;
     PS_AST_DEBUG_EXECUTION(interpreter, PS_DEBUG_VERBOSE, "Expression value: %s", ps_value_get_debug_string(&value));
 
-    if (!ps_interpreter_set_variable_value(interpreter, lvalue, &value))
+    bool assigned = ps_interpreter_set_variable_value(interpreter, lvalue, &value);
+    ps_execute_statement_release_value(&value);
+    if (!assigned)
         goto error;
 
     return true;
@@ -221,16 +235,11 @@ static bool ps_execute_for_iteration(ps_interpreter *interpreter, const ps_ast_f
     if (!ps_interpreter_get_variable_value(interpreter, for_variable, iteration_value))
         return false;
     ps_value stop_value = {.allocated = false, .type = &ps_system_boolean, .data.b = false};
-    // fprintf(stderr, "%*c%02d ", interpreter->level * 2, ' ', interpreter->level);
-    // fprintf(stderr, "=> iteration=%s", ps_value_get_display_string(iteration_value, 0, 0));
-    // fprintf(stderr, ", end=%s\n", ps_value_get_display_string(&end_value->value, 0, 0));
     interpreter->logger->debug_level = PS_DEBUG_VERBOSE;
     if (!ps_operator_binary_eval(interpreter, iteration_value, &end_value->value, &stop_value, PS_OP_EQ))
         return false;
     interpreter->logger->debug_level = PS_DEBUG_FATAL;
     *should_stop = stop_value.data.b;
-    // fprintf(stderr, "%*c%02d ", interpreter->level * 2, ' ', interpreter->level);
-    // fprintf(stderr, "=> SHOULD STOP: %s\n", *should_stop ? "YES" : "NO");
     if (*should_stop)
     {
         PS_AST_DEBUG_EXECUTION(interpreter, PS_DEBUG_VERBOSE, "FOR\tSTOP! %s %s %s",

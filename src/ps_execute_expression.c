@@ -13,8 +13,15 @@
 #include "ps_execute_system.h"
 #include "ps_interpreter.h"
 #include "ps_operator.h"
+#include "ps_string.h"
 #include "ps_system.h"
 #include "ps_value.h"
+
+static void ps_execute_expression_release_value(ps_value *value)
+{
+    if (ps_value_is_string(value))
+        value->data.s = ps_string_release(value->data.s);
+}
 
 static bool ps_evaluate_expression_literal(ps_interpreter *interpreter, const ps_ast_value *value, ps_ast_value *result)
 {
@@ -30,12 +37,11 @@ static bool ps_evaluate_expression_rvalue(ps_interpreter *interpreter, const ps_
 {
     PS_AST_DEBUG_EXECUTION(interpreter, PS_DEBUG_VERBOSE, "Variable: %s", variable->variable->name);
     ps_value value = {.allocated = false, .type = &ps_system_none, .data = {0}};
-    if (!ps_interpreter_get_variable_value(interpreter, variable, &value) ||
-        !ps_interpreter_copy_value(interpreter, &value, &result->value))
-    {
-        return false;
-    }
-    return true;
+    bool ok = ps_interpreter_get_variable_value(interpreter, variable, &value);
+    if (ok)
+        ok = ps_interpreter_copy_value(interpreter, &value, &result->value);
+    ps_execute_expression_release_value(&value);
+    return ok;
 }
 
 static bool ps_evaluate_expression_unary(ps_interpreter *interpreter, const ps_ast_unary_operation *unary_operation,
@@ -48,12 +54,11 @@ static bool ps_evaluate_expression_unary(ps_interpreter *interpreter, const ps_a
                                   .value.data = {0}};
     PS_AST_DEBUG_EXECUTION(interpreter, PS_DEBUG_VERBOSE, "Unary operation: %s",
                            ps_operator_unary_get_name(unary_operation->operator));
-    if (!ps_evaluate_expression(interpreter, unary_operation->operand, &operand_value) ||
-        !ps_operator_unary_eval(interpreter, &operand_value.value, &result->value, unary_operation->operator))
-    {
-        return false;
-    }
-    return true;
+    bool ok = ps_evaluate_expression(interpreter, unary_operation->operand, &operand_value);
+    if (ok)
+        ok = ps_operator_unary_eval(interpreter, &operand_value.value, &result->value, unary_operation->operator);
+    ps_execute_expression_release_value(&operand_value.value);
+    return ok;
 }
 
 static bool ps_evaluate_expression_binary(ps_interpreter *interpreter, const ps_ast_binary_operation *binary_operation,
@@ -63,7 +68,10 @@ static bool ps_evaluate_expression_binary(ps_interpreter *interpreter, const ps_
                          .kind = PS_AST_LITERAL_VALUE,
                          .value = {.allocated = false, .type = &ps_system_none, .data = {0}}};
     if (!ps_evaluate_expression(interpreter, binary_operation->left, &left))
+    {
+        ps_execute_expression_release_value(&left.value);
         return false;
+    }
     PS_AST_DEBUG_EXECUTION(interpreter, PS_DEBUG_VERBOSE, "{LEFT: %s, %s}", ps_value_get_type_name(&left.value),
                            ps_value_get_debug_string(&left.value));
 
@@ -71,7 +79,11 @@ static bool ps_evaluate_expression_binary(ps_interpreter *interpreter, const ps_
                           .kind = PS_AST_LITERAL_VALUE,
                           .value = {.allocated = false, .type = &ps_system_none, .data = {0}}};
     if (!ps_evaluate_expression(interpreter, binary_operation->right, &right))
+    {
+        ps_execute_expression_release_value(&left.value);
+        ps_execute_expression_release_value(&right.value);
         return false;
+    }
     PS_AST_DEBUG_EXECUTION(interpreter, PS_DEBUG_VERBOSE, "{RIGHT: %s, %s}", ps_value_get_type_name(&right.value),
                            ps_value_get_debug_string(&right.value));
 
@@ -82,15 +94,18 @@ static bool ps_evaluate_expression_binary(ps_interpreter *interpreter, const ps_
     if (!ps_operator_binary_eval(interpreter, (const ps_value *)&left.value, (const ps_value *)&right.value,
                                  &result_value, binary_operation->operator))
     {
+        ps_execute_expression_release_value(&left.value);
+        ps_execute_expression_release_value(&right.value);
+        ps_execute_expression_release_value(&result_value);
         return false;
     }
     PS_AST_DEBUG_EXECUTION(interpreter, PS_DEBUG_VERBOSE, "{RESULT: %s, %s}", ps_value_get_type_name(&result_value),
                            ps_value_get_debug_string(&result_value));
-    if (!ps_interpreter_copy_value(interpreter, &result_value, &result->value))
-    {
-        return false;
-    }
-    return true;
+    bool ok = ps_interpreter_copy_value(interpreter, &result_value, &result->value);
+    ps_execute_expression_release_value(&result_value);
+    ps_execute_expression_release_value(&left.value);
+    ps_execute_expression_release_value(&right.value);
+    return ok;
 }
 
 static bool ps_evaluate_expression_function_call(ps_interpreter *interpreter, const ps_ast_call *function_call,
