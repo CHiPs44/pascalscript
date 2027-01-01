@@ -187,12 +187,20 @@ ps_string *ps_string_copy(const ps_string *a, ps_string_len start, ps_string_len
     return b;
 }
 
-int ps_string_compare(ps_string *a, ps_string *b)
+int ps_string_compare(const ps_string *a, const ps_string *b)
 {
     assert(a != NULL);
     assert(b != NULL);
-    // just use strcmp for now
-    return strcmp((char *)a->str, (char *)b->str);
+
+    size_t min = a->len < b->len ? a->len : b->len;
+    int result = memcmp(a->str, b->str, min * sizeof(ps_char));
+    // Compare the shared prefix; memcmp returns zero when it matches.
+    if (result != 0)
+        return result;
+    // The shorter string sorts first when one string is a prefix of the other.
+    // Equal prefixes compare by length; strings of equal length are equal.
+    // (C relational operators such as > produce an int that is exactly 0 when false and 1 when true)
+    return (a->len > b->len) - (a->len < b->len);
 }
 
 ps_string_len ps_string_position(const ps_string *needle, const ps_string *haystack)
@@ -307,7 +315,10 @@ char *ps_string_dump(ps_string *s)
     if (s == NULL)
         snprintf(buffer, sizeof(buffer), "NULL");
     else
-        snprintf(buffer, sizeof(buffer), "%0*d/%0*d \"%.*s\"", format, s->len, format, s->max, width, s->str);
+    {
+        int display_len = s->len < width ? s->len : width;
+        snprintf(buffer, sizeof(buffer), "%0*d/%0*d \"%.*s\"", format, s->len, format, s->max, display_len, s->str);
+    }
     return buffer;
 }
 
@@ -315,7 +326,7 @@ void ps_string_debug(FILE *f, char *message, ps_string *s)
 {
     if (f == NULL)
         f = stderr;
-    if (message == NULL || strlen(message) == 0) // NOSONAR
+    if (message == NULL || message[0] == 0)
         message = "PS_STRING: ";
     fprintf(f, "DEBUG\t%s%s\n", message, ps_string_dump(s));
 }

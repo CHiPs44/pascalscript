@@ -84,57 +84,58 @@ extern "C"
 
     /**
      * @brief Get substring beginning at 'start' for 'length' chars (1 based)
-     * @example substring('ABCDEFGHI',  3, 5) => "CDEFG"
-     * @example substring('ABCDEFGHI',  7, 1) => "G"
-     * @example substring('ABCDEFGHI',  1, 9) => "ABCDEFGHI"
-     * @example substring('ABCDEFGHI', 10, 1) => "" as 10 > 9
+     * @example copy('ABCDEFGHI',  3, 5) => "CDEFG"
+     * @example copy('ABCDEFGHI',  7, 1) => "G"
+     * @example copy('ABCDEFGHI',  1, 9) => "ABCDEFGHI"
+     * @example copy('ABCDEFGHI', 10, 1) => "" as 10 > 9
      * @return Newly allocated string or NULL (check errno for ENOMEM)
      */
     ps_string *ps_string_copy(const ps_string *a, ps_string_len from, ps_string_len len);
 
     /**
-     * @brief Compare two strings, using C "strcmp" for now
-     * @return -1 if a<b, 0 if a=b, 1 if a>b
+     * @brief Compare two strings, returning same result as C "strcmp"
+     * @example compare()
+     * @return negative if a<b, 0 if a=b, positive if a>b
      */
-    int ps_string_compare(ps_string *a, ps_string *b);
+    int ps_string_compare(const ps_string *a, const ps_string *b);
 
     /**
-     * @brief Search for substring in a string, cf. https://www.freepascal.org/docs-html/rtl/system/pos.html
+     * @brief Search for substring in a string, cf. https://www.freepascal.org/docs-html/current/rtl/system/pos.html
      * @example ps_string_position("CDEFG", "ABCDEFGHI") => 3
      * @return Position of substring in string or 0 if not found
      */
     ps_string_len ps_string_position(const ps_string *substr, const ps_string *s);
 
     /**
-     * @brief Get length of string, cf. https://www.freepascal.org/docs-html/rtl/system/length.html
+     * @brief Get length of string, cf. https://www.freepascal.org/docs-html/current/rtl/system/length.html
      * @example ps_string_length('ABCDEFGHI') => 9
      * @return Current length of string
      */
     ps_string_len ps_string_length(const ps_string *s);
 
     /**
-     * @brief Delete chars from a string, cf. https://www.freepascal.org/docs-html/rtl/system/delete.html
+     * @brief Delete chars from a string, cf. https://www.freepascal.org/docs-html/current/rtl/system/delete.html
      * @example delete('123456789', 3, 5) => '1289'
      * @return true if ok, false if error
      */
     ps_string *ps_string_delete(ps_string *s, ps_string_len index, ps_string_len count);
 
     /**
-     * @brief Insert one string into another, cf. https://www.freepascal.org/docs-html/rtl/system/insert.html
+     * @brief Insert one string into another, cf. https://www.freepascal.org/docs-html/current/rtl/system/insert.html
      * @example insert('123456789', 'ABC', 3) => '12ABC3456789'
      * @return New string or NULL if error
      */
     ps_string *ps_string_insert_string(ps_string *source, const ps_string *s, ps_string_len index);
 
     /**
-     * @brief Convert string to lowercase as a new string
+     * @brief Convert string to lowercase as a new string (for 'a' to 'z' only)
      * @example lowercase('AbC') => 'abc'
      * @return New string or NULL if error
      */
     ps_string *ps_string_lowercase(const ps_string *s);
 
     /**
-     * @brief Convert string to uppercase as a new string
+     * @brief Convert string to uppercase as a new string (for 'a' to 'z' only)
      * @example uppercase('aBc') => 'ABC'
      * @return New string or NULL if error
      */
@@ -144,7 +145,7 @@ extern "C"
      * @brief Dump first PS_IDENTIFIER_MAX chars of string, with max and length prefix
      * @example ps_string_dump('012345679ABCDEFGHIJKLMNOPQRSTUVWXYZ012345679') => 009/255
      * str="012345679ABCDEFGHIJKLMNOPQRSTU"
-     * @return static buffer
+     * @return static buffer, do not use multiple times in same printf!
      */
     char *ps_string_dump(ps_string *s);
 
