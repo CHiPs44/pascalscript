@@ -41,7 +41,7 @@ static bool ps_execute_procedure_writestr_initialize(ps_interpreter *interpreter
     destination_value->type = variable_node->variable->value->type;
     destination_value->data.s = *buffer;
     (*buffer)->len = 0;
-    memset((*buffer)->str, '\0', (*buffer)->max + 1);
+    memset((*buffer)->str, '\0', (*buffer)->max);
     return true;
 }
 
