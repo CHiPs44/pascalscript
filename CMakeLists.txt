@@ -113,12 +113,14 @@ function(add_c_tests DIR LABEL)
             target_link_libraries("${TEST_NAME}" PRIVATE pascalscript_core)
             add_test(NAME "${LABEL}_${TEST_NAME}" COMMAND "${TEST_NAME}")
             set_tests_properties("${LABEL}_${TEST_NAME}" PROPERTIES FAIL_REGULAR_EXPRESSION "FAILED!")
+            set_tests_properties("${LABEL}_${TEST_NAME}" PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
             message(STATUS "Added ${LABEL}_${TEST_NAME} for ${DIR}/${TEST_FILE}")
         endif()
     endforeach()
 endfunction()
 
 add_c_tests("${CMAKE_SOURCE_DIR}/test" "c")
+            message(STATUS "Added ${LABEL}_${TEST_NAME} for ${DIR}/${TEST_FILE}")
 
 # Add Pascal tests from executable example/*.pas files
 # ====================================================

@@ -20,11 +20,11 @@
 #include "ps_system.h"
 #include "ps_type_definition.h"
 
-static ps_ast_block *system_block;
-static ps_string_heap *string_heap;
-static ps_interpreter *interpreter;
-static int failures;
-static int successes;
+static ps_ast_block *system_block = NULL;
+static ps_string_heap *string_heap = NULL;
+static ps_interpreter *interpreter = NULL;
+static int failures = 0;
+static int successes = 0;
 static bool show_successes = false;
 
 #define CHECK(expression)                                                                                              \
@@ -980,7 +980,7 @@ static void test_ps_procedure_randomize(void)
     CHECK(interpreter->error == PS_ERROR_UNEXPECTED_TYPE);
     CHECK(ps_procedure_randomize(interpreter, NULL));
 
-    ps_ast_block *system = interpreter->system;
+    ps_ast_block *save_system_block = interpreter->system;
     interpreter->system = NULL;
     seed = unsigned_value(42);
     CHECK(!ps_procedure_randomize(interpreter, &seed));
@@ -988,7 +988,7 @@ static void test_ps_procedure_randomize(void)
     interpreter->error = PS_ERROR_NONE;
     CHECK(!ps_procedure_randomize(interpreter, NULL));
     CHECK(interpreter->error == PS_ERROR_GENERIC);
-    interpreter->system = system;
+    interpreter->system = save_system_block;
     interpreter->error = PS_ERROR_NONE;
 }
 
@@ -1174,9 +1174,18 @@ int main(void)
     RUN_TEST(test_ps_procedure_writestr);
 
 cleanup:
-    interpreter = ps_interpreter_free(interpreter);
-    string_heap = ps_string_heap_free(string_heap);
-    system_block = ps_system_free(system_block);
+    if (interpreter != NULL)
+    {
+        ps_interpreter_free(interpreter);
+    }
+    if (string_heap)
+    {
+        ps_string_heap_free(string_heap);
+    }
+    if (system_block)
+    {
+        ps_system_free(system_block);
+    }
     printf("TEST SYSTEM LIB: %s (%d%%)\n", failures == 0 ? "OK!" : "FAILED!",
            successes > 0 ? successes * 100 / (successes + failures) : 0);
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

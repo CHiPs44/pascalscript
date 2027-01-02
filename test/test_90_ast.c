@@ -212,34 +212,11 @@ bool ps_ast_test_assignment(ps_ast_block *system, ps_string_heap *string_heap)
     ASSERT(assignment_j != NULL);
     block_program->statement_list->statements[1] = (ps_ast_node *)assignment_j;
 
-    // ps_ast_debug_line(0, "Debug print the program");
-    // ps_ast_debug = true;
-    // ps_ast_debug_line(0, "================================================================");
-    // ps_ast_debug_node(0, (ps_ast_node *)block_program);
-    // ps_ast_debug_line(0, "================================================================");
-
     ps_ast_debug_line(0, "Run the program and check that it returns true");
     result = ps_execute_program(interpreter, block_program);
     ps_ast_debug_line(0, "Interpreter error:   %s", ps_error_get_message(interpreter->error));
     ps_ast_debug_line(0, "Interpreter message: %s", interpreter->message);
     ASSERT(result);
-
-    // ps_value value_set = {.allocated = false, .type = symbol_i->value->type, .data = {.u = 42}};
-    // ASSERT(ps_interpreter_set_variable_value(interpreter, variable_i, &value_set));
-
-    // Can't work as frame has been exited at end of ps_execute_program...
-    // ps_ast_debug_line(0, "Check that variable I has the expected value 42");
-    // ASSERT(symbol_i->value != NULL);
-    // ASSERT(symbol_i->value->type == &ps_system_unsigned);
-    // ps_value value_get = {.allocated = false, .type = symbol_i->value->type, .data = {0}};
-    // ASSERT(ps_interpreter_get_variable_value(interpreter, variable_i, &value_get));
-    // ps_ast_debug_line(0, "Variable I value: %s", ps_value_get_debug_string(&value_get));
-    // ASSERT(value_get.data.u == 42);
-    // ps_ast_debug_line(0, "Check that variable J has the expected value 42");
-    // ASSERT(symbol_j->value != NULL);
-    // ASSERT(symbol_j->value->type == &ps_system_integer);
-    // ps_ast_debug_line(0, "Variable J value: %d", symbol_i->value->data.i);
-    // ASSERT(symbol_j->value->data.i == 42);
 
     ps_symbol_table_dump(stderr, NULL, block_program->symbols);
 
@@ -365,18 +342,6 @@ bool ps_ast_test_if_then_else(ps_ast_block *system, ps_string_heap *string_heap)
     ps_ast_debug_line(0, "Interpreter error:   %s", ps_error_get_message(interpreter->error));
     ps_ast_debug_line(0, "Interpreter message: %s", interpreter->message);
     ASSERT(result);
-
-    // ps_ast_debug_line(0, "Check that variable I has the expected value 10");
-    // ASSERT(symbol_i->value != NULL);
-    // ASSERT(symbol_i->value->type == &ps_system_integer);
-    // ps_ast_debug_line(0, "Variable I value: %d", symbol_i->value->data.i);
-    // ASSERT(symbol_i->value->data.i == 10);
-
-    // ps_ast_debug_line(0, "Check that variable J has the expected value 42 (from THEN branch)");
-    // ASSERT(symbol_j->value != NULL);
-    // ASSERT(symbol_j->value->type == &ps_system_integer);
-    // ps_ast_debug_line(0, "Variable J value: %d", symbol_j->value->data.i);
-    // ASSERT(symbol_j->value->data.i == 42);
 
     ps_symbol_table_dump(stderr, NULL, block_program->symbols);
 
@@ -585,12 +550,6 @@ bool ps_ast_test_repeat_until(ps_ast_block *system, ps_string_heap *string_heap)
     ps_ast_debug_line(0, "Interpreter message: %s", interpreter->message);
     ASSERT(result);
 
-    // ps_ast_debug_line(0, "Check that variable I has the expected value 0 (loop condition became true)");
-    // ASSERT(symbol_i->value != NULL);
-    // ASSERT(symbol_i->value->type == &ps_system_integer);
-    // ps_ast_debug_line(0, "Variable I value: %d", symbol_i->value->data.i);
-    // ASSERT(symbol_i->value->data.i == 0);
-
     ps_symbol_table_dump(stderr, NULL, block_program->symbols);
 
     result = true;
@@ -704,12 +663,6 @@ bool ps_ast_test_for_do(ps_ast_block *system, ps_string_heap *string_heap)
     ps_ast_debug_line(0, "Interpreter message: %s", interpreter->message);
     ASSERT(result);
 
-    // ps_ast_debug_line(0, "Check that variable Sum has the expected value 15 (1+2+3+4+5)");
-    // ASSERT(symbol_sum->value != NULL);
-    // ASSERT(symbol_sum->value->type == &ps_system_integer);
-    // ps_ast_debug_line(0, "Variable Sum value: %d", symbol_sum->value->data.i);
-    // ASSERT(symbol_sum->value->data.i == 15);
-
     ps_symbol_table_dump(stderr, NULL, block_program->symbols);
 
     result = true;
@@ -818,10 +771,12 @@ cleanup:
 bool ps_ast_test()
 {
     bool result = true;
+    ps_ast_block *system = NULL;
+    ps_string_heap *string_heap = NULL;
 
-    ps_ast_block *system = ps_system_alloc();
+    system = ps_system_alloc();
     ASSERT(system != NULL);
-    ps_string_heap *string_heap = ps_string_heap_alloc(0, 0);
+    string_heap = ps_string_heap_alloc(0, 0);
     ASSERT(string_heap != NULL);
 
     ps_ast_debug_line(0, "****************************************************************");
@@ -840,13 +795,17 @@ bool ps_ast_test()
     result &= ps_ast_test_hello(system, string_heap);
     ps_ast_debug_line(0, "****************************************************************");
 
-    ps_string_heap_dump(stderr, string_heap);
-    ps_string_heap_free(string_heap);
-    ps_system_free(system);
-
-    return result;
 cleanup:
-    return false;
+    if (string_heap != NULL)
+    {
+        ps_string_heap_dump(stderr, string_heap);
+        ps_string_heap_free(string_heap);
+    }
+    if (system != NULL)
+    {
+        ps_system_free(system);
+    }
+    return result;
 }
 
 int main(void)

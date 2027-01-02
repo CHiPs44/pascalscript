@@ -88,13 +88,7 @@ int main(void)
 
     printf("TEST BUFFER: LOAD FILE\n");
     ps_buffer_reset(buffer);
-    char *filename = "/tmp/test_10_buffer.pas"; // NOSONAR
-    FILE *f = fopen(filename, "w");
-    fprintf(f, "Program Test10Buffer;\n"
-               "Begin\n"
-               " { 1234567890123456789012345678901234567890123456789012345678901234567890 }\n"
-               "End.\n");
-    fclose(f);
+    const char *filename = "test/test_10_buffer.pas";
     if (!ps_buffer_load_file(buffer, filename))
     {
         printf("%s => error=%d, file_errno=%d\n", filename, buffer->error, buffer->file_errno);
